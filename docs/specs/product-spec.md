@@ -1,6 +1,6 @@
-# Focus Log — Product Specification (v1.2)
+# Focus Log — Product Specification (v1.3)
 
-**Focus Log** is an AI-assisted mobile focus companion that helps users create structured focus windows, adapt session and break lengths to task load and personal energy, block selected distracting apps during focus blocks or scheduled intervals, and log interruptions via one-tap voice notes to reduce "attention residue" and uncover distraction patterns.
+**Focus Log** is an AI-assisted mobile focus companion—backed by a server-side analytics and coaching layer—that helps users create structured focus windows, adapt session and break lengths to task load and personal energy, block selected distracting apps during focus blocks or scheduled intervals, and log interruptions via one-tap voice notes to reduce "attention residue" and uncover distraction patterns.
 
 ---
 
@@ -8,27 +8,41 @@
 
 ### App Trends
 
-* **Real blocking over passive timers:** Users increasingly expect apps to actually block distracting apps, short-form feeds, or specific hours rather than relying purely on willpower.
-* **Low-friction context switching & task sizing:** Modern focus and planning tools highlight context switching and size priorities upfront without heavy manual stopwatches.
-* **Gentle, neurodivergent-friendly UX:** Low-clutter timers, non-punitive endings, and clear next-step cues reduce friction around starting and resuming work.
+Modern focus tools are moving away from rigid, one-size-fits-all timers toward lower-friction, context-aware workflows:
+
+* **Real blocking over passive timers:** Users increasingly expect apps to block distracting apps, short-form feeds, or specific hours rather than relying solely on willpower.
+* **Low-friction context switching & task sizing:** Modern planners and trackers highlight context switching and help size priorities upfront without heavy manual stopwatches.
+* **Gentle, neurodivergent-friendly UX:** Calm interfaces, non-punitive endings, and clear next-step cues reduce friction around starting and resuming work.
 * **Adaptive audio & micro-resets:** Focus blocks pair naturally with ambient soundscapes or brief breathing and physical resets.
 * **Voice-note interruption edge:** Typing a distraction note breaks flow further; a fast voice note lets users capture what interrupted them and record a next step in seconds without holding open loops in memory.
 
 ### Psychology Insights Guiding the Product
 
-* **Attention Restoration & "Hard" vs. "Soft" Fascination:** Effortful directed attention fatigues inhibitory control. Research on Attention Restoration Theory shows mixed/modest effects across tasks—strongest for executive/working memory and real-world restorative settings (like stepping outside or looking away from screens)—while scrolling social media or news acts as "hard fascination" that drains attention rather than restoring it.
+* **Attention Restoration & "Hard" vs. "Soft" Fascination:** Effortful directed attention fatigues inhibitory control. Research on Attention Restoration Theory shows modest/mixed effects across tasks—strongest for executive/working memory and real-world restorative settings (like stepping outside or looking away from screens)—whereas scrolling social media or news acts as "hard fascination" that drains attention rather than restoring it.
 * **Break Length & Depletion:** More mentally depleting tasks benefit from longer recovery breaks rather than tiny micro-breaks alone, and non-screen resets help curb attention slide.
 * **Rhythms & Energy Variability:** Alertness fluctuates across the day (including common dips such as post-lunch) and across stress levels. Treating focus block lengths as adjustable experiments beats rigid rules like assuming everyone has a fixed 90-minute ultradian cycle.
 * **Interruption Cost & Open Loops:** Interruptions cost both time during the disruption and re-orientation time ("attention residue" / context-switch cost), while uncaptured follow-ups pull on working memory. Rapid voice capture externalizes the interruption so the user can resume cleanly or pivot intentionally.
 
 ---
 
-## 2. Core Functional Requirements (MVP — AI-Assisted + App Blocking)
+## 2. Product Vision & Target Personas
+
+**Core Value Proposition:** A low-friction mobile focus companion and server-backed coaching engine that adapts session and break lengths to task cognitive load and personal energy, shields selected distracting apps, and captures interruptions via one-tap voice notes to reduce attention residue and reveal distraction patterns.
+
+**Target Personas:**
+
+* **Knowledge Workers (Hybrid/Office):** Frequently disrupted by walk-ups, ad-hoc calls, and messaging/email; benefit from rapid voice logging, clear re-entry cues, and multi-day distraction trend analysis.
+* **Students & Researchers:** Need help sizing deep study blocks, taking genuinely restorative breaks instead of scrolling, and reviewing study consistency across weeks.
+* **Neurodivergent / Easily Distracted Makers:** Benefit from low-clutter timers, non-punitive endings, instant voice capture for sudden thoughts or context shifts, and reversible cadence adjustments.
+
+---
+
+## 3. Core Functional Requirements (MVP — Client & Server)
 
 ### F1: AI-Assisted Focus Window Setup & App Blocklist Selection
 
 * **Natural Input to Structured Window:** Users type or speak a rough task (e.g., *"Write onboarding docs and review PRs"*), and AI proposes a concrete **Session Objective**, **Cognitive Load** tag (`Deep / Creative`, `Analytical`, or `Routine / Admin`), and **Focus / Break Split** with one-tap overrides.
-* **Baseline & Adaptive Sizing:** Initial recommendations align with load and energy, and AI refines defaults over time using historical completion rates, interruption frequency, and post-session drain ratings.
+* **Baseline & Adaptive Sizing:** Initial recommendations align with load and energy, and both client heuristics and server-side rhythm models refine defaults over time using historical completion rates, interruption frequency, and post-session drain ratings.
 * **App Blocklist & Interval Configuration:**
 * Users curate a reusable **Blocklist** (e.g., Instagram, Facebook, TikTok, X, YouTube) or per-window selection.
 * Users can enable blocking **for the active focus window**, **for a specific time interval** (e.g., `9:00 AM – 11:30 AM` or `Next 90 minutes`), or **auto-lift during restorative breaks**.
@@ -38,13 +52,13 @@
 
 ### F2: Active Focus Session & OS App Shielding
 
-* **Minimalist Session Screen:** Displays the session objective, countdown ring, active blocked-app badge (with tap-to-manage), optional ambient soundscape toggle, **`I Got Interrupted`**, and **`End / Complete`**.
+* **Minimalist Session Screen:** Displays the session objective, countdown ring, active blocked-app badge (with tap-to-manage), optional ambient soundscape toggle, **`I Got Interrupted`** (primary), and **`End / Complete`**.
 * **Platform Blocking Behavior:**
 * **iOS:** Uses Screen Time APIs (`FamilyControls`, `DeviceActivity`, `ManagedSettings`) so users pick apps via Apple's picker and shields apply during sessions/intervals, accounting for OS schedule minimums (15-minute `DeviceActivitySchedule` windows, lifting shields early if a shorter session ends) and monitor-slot limits.
 * **Android:** Uses `UsageStatsManager` for usage analytics and an `AccessibilityService` (with clear disclosure and Play Store policy compliance) to detect/redirect when blocked apps open during active windows or intervals.
 
 
-* **AI Shielding Suggestions & Graceful Exit:** AI suggests enabling app shields or Do Not Disturb during high-distraction hours without silently locking the user out; users can end the session/block or tap **`I Got Interrupted`** if pulled away.
+* **AI Shielding Suggestions & Graceful Exit:** Suggests enabling app shields or Do Not Disturb during high-distraction hours without silently locking the user out; users can end the session/block or tap **`I Got Interrupted`** if pulled away.
 * **OS & Lock-Screen Integration:** Supports iOS Live Activities / Android persistent notifications with countdown visibility and a direct action to log an interruption.
 
 ### F3: AI Voice Interruption Log & Re-Entry Engine
@@ -67,14 +81,25 @@
 * **Context-Aware Break Prompts:** Recommends non-screen resets (e.g., hydration, eye rest, stretching, walking outside, or breathing) scaled to block duration, perceived drain, and interruption count.
 * **Break Shielding Rule:** By default, lifts focus-block shields during restorative breaks while reminding users to step away from feeds so directed attention can genuinely recover (with an optional setting to keep selected feed apps blocked even on breaks).
 
-### F5: AI Distraction & Cadence Insights
+### F5: Detailed Reporting & Server-Side AI Effectiveness Coaching
 
-* **Core Metrics & Grounded Briefs:** Tracks planned vs. completed focus minutes, interruption breakdown by category, blocked-app open attempts/escapes, peak vulnerability hours, session resume rate, and captured open loops/follow-ups in plain, factual summaries.
-* **Reversible Experiments:** Surfaces specific, one-tap-applicable suggestions (such as enabling app blocks during high-interruption afternoon hours) that users can accept or dismiss.
+* **Daily, Weekly & Monthly Reports:**
+* **Planned vs. Completed Focus Time:** Compares scheduled window duration, actual focused minutes, early-exit rates, and net deep-work time after subtracting interruption durations.
+* **Cognitive Load & Energy Breakdown:** Tracks completion rate, average block length, and post-session drain ratings across `Deep / Creative`, `Analytical`, and `Routine / Admin` by energy level.
+* **Interruption & Recovery Diagnostics:** Provides category breakdowns, hour-of-day/day-of-week heatmaps, session resume rates, average interruption duration, and open-loop/follow-up tracking.
+* **Shield & Break Effectiveness:** Compares focus stability in shielded vs. unshielded windows and tracks restorative break completion vs. drain trends.
+* **Export & Digest:** Supports weekly digest views/summaries and structured data exports (e.g., CSV/JSON/PDF).
+
+
+* **Server-Side AI Effectiveness Suggestions:**
+* Scheduled and event-driven backend jobs analyze multi-session history to surface specific, reversible improvements—such as adjusting block/break lengths for afternoon fatigue, scheduling high-load blocks during higher-completion windows, adding targeted blocklist intervals during high-interruption hours, or batching open-loop follow-ups.
+* Every suggestion cites observed user data (such as completion rate, sample count, or interruption frequency) and offers one-tap **Apply** or **Dismiss**.
+
+
 
 ---
 
-## 3. End-to-End User Flow (With App Blocking & Timed Intervals)
+## 4. End-to-End User Flow (Client + Server Sync & Coaching)
 
 ```text
 [App Open / Home]
@@ -84,24 +109,24 @@
        │
        ▼
 [1. Create Focus Window (Text or Voice)]
-   ├─ AI proposes Session Objective, Cognitive Load & Focus/Break Split
+   ├─ Client/AI proposes Session Objective, Cognitive Load & Focus/Break Split (informed by server rhythm model)
    ├─ User confirms/toggles App Blocklist for window & checks calendar conflicts
    └─ Tap [Start Window] -> Shield active (if enabled), DND suggested, Live Activity shown
        │
        ▼
 [2. Active Focus Mode] (Selected distracting apps shielded)
        │
-       ├──── (No Interruption) ──────────────────────────────────────────────┐
-       │                                                                     │
-       ▼ (Interruption Occurs)                                               │
-[3. Tap "I Got Interrupted" (App or Lock Screen)]                            │
-   ├─ Focus Timer Pauses; Interruption Timer Starts                          │
-   ├─ User speaks voice note -> AI transcribes, tags & extracts to-dos       │
-   └─ Decision Gate:                                                         │
-       ├─ [Resume Session] ──► AI Re-Entry Brief ──► [2. Active Focus]       │
-       └─ [End Session Early] ──► Lift session shield ──► [5. Wrap-Up]      │
-                                                                             │
-       ┌─────────────────────────────────────────────────────────────────────┘
+       ├──── (No Interruption) ────────────────────────────────────────────────────┐
+       │                                                                           │
+       ▼ (Interruption Occurs)                                                     │
+[3. Tap "I Got Interrupted" (App or Lock Screen)]                                  │
+   ├─ Focus Timer Pauses; Interruption Timer Starts                                │
+   ├─ User speaks voice note -> AI transcribes, tags & extracts to-dos            │
+   └─ Decision Gate:                                                               │
+       ├─ [Resume Session] ──► AI Re-Entry Brief ──► [2. Active Focus]            │
+       └─ [End Session Early] ──► Lift session shield ──► [5. Wrap-Up & Sync]     │
+                                                                                   │
+       ┌───────────────────────────────────────────────────────────────────────────┘
        ▼ (Focus Timer Completes)
 [4. AI Restorative Break Mode]
    ├─ Lift session app shield (unless "keep blocked on break" is toggled)
@@ -109,31 +134,37 @@
    └─ Break ends ──► Start next AI-adjusted cycle or finish window
        │
        ▼
-[5. Session Wrap-Up & AI Insights]
+[5. Session Wrap-Up, Batch Sync & Server AI Insights]
    ├─ Lift any remaining session-only app shield
    ├─ 1-tap drain rating + quick check of AI-extracted follow-ups
-   └─ Updates user rhythm model & weekly grounded focus digest
+   ├─ Queue & sync records to server -> Server updates rollups, rhythm model & coaching suggestions
+   └─ User views Daily/Weekly/Monthly reports & applies/dismisses AI effectiveness suggestions
 
 ```
 
 ---
 
-## 4. Data Model, Guardrails & Success Metrics
+## 5. Data Model, Server Architecture, Guardrails & Success Metrics
 
 ### Core Data Entities
 
 | Entity | Key Fields | Purpose |
 | --- | --- | --- |
-| **`FocusWindow`** | `id`, `user_id`, `task_title`, `reentry_anchor`, `cognitive_load`, `energy_level`, `suggested_focus_sec`, `actual_focus_sec`, `blocklist_enabled` (bool), `selected_app_refs` (array), `status` (`completed`, `ended_early`), `drain_rating`, `started_at`, `ended_at`, `ai_suggested_objective`, `ai_suggested_focus_sec`, `ai_suggested_break_sec`, `conflict_warning_shown` | Captures focus blocks, app-shield choices, drain ratings, and AI recommendations vs. user edits |
+| **`FocusWindow`** | `id`, `user_id`, `task_title`, `reentry_anchor`, `cognitive_load`, `energy_level`, `suggested_focus_sec`, `actual_focus_sec`, `blocklist_enabled` (bool), `selected_app_refs` (array), `status` (`completed`, `ended_early`), `drain_rating`, `started_at`, `ended_at`, `ai_suggested_objective`, `ai_suggested_focus_sec`, `ai_suggested_break_sec`, `conflict_warning_shown`, `synced_at` | Captures focus blocks, app-shield choices, drain ratings, AI suggestions vs. user edits, and sync state |
 | **`AppBlockRule`** | `id`, `user_id`, `label`, `platform_app_tokens` (opaque iOS tokens / Android package names), `mode` (`focus_window`, `scheduled_interval`), `starts_at`, `ends_at`, `keep_active_on_break` (bool), `shield_attempts_count`, `active` (bool) | Manages user-selected apps and time intervals for shielding and measuring attempted opens |
-| **`InterruptionLog`** | `id`, `window_id`, `audio_uri`, `transcript`, `category`, `extracted_todo`, `duration_sec`, `resumed_session` (bool), `created_at`, `ai_category`, `ai_summary`, `ai_extracted_todos` (array), `ai_reentry_brief` | Links voice-logged interruptions to session timing, open loops, and re-entry context |
-| **`BreakSession`** | `id`, `window_id`, `suggested_sec`, `actual_sec`, `prompt_selected`, `completed` (bool) | Tracks restorative break adoption and completion |
+| **`InterruptionLog`** | `id`, `window_id`, `audio_uri`, `transcript`, `category`, `extracted_todo`, `duration_sec`, `resumed_session` (bool), `created_at`, `ai_category`, `ai_summary`, `ai_extracted_todos` (array), `ai_reentry_brief`, `synced_at` | Links voice-logged interruptions to session timing, open loops, and re-entry context |
+| **`BreakSession`** | `id`, `window_id`, `suggested_sec`, `actual_sec`, `prompt_selected`, `completed` (bool), `synced_at` | Tracks restorative break adoption and completion |
 | **`UserRhythmProfile`** | `peak_focus_windows`, `high_interruption_hours`, `preferred_block_by_load`, `default_blocklist_id`, `privacy_mode` | Stores learned cadence patterns, default app blocklist preferences, and privacy boundaries |
+| **`CoachingSuggestion`** | `id`, `user_id`, `period_start`, `period_end`, `suggestion_type`, `title`, `rationale_metrics` (JSON), `recommended_action` (JSON), `status` (`proposed`, `applied`, `dismissed`), `created_at` | Stores server-generated, data-grounded effectiveness recommendations and user decisions |
 
-### Guardrails, Technical Priorities & 30-Day MVP Targets
+### Mobile & Server Architecture Summary
 
-* **AI & Blocking Guardrails:** Keep user agency central with explicit opt-in, clear OS permission explanations, one-tap overrides, and non-punitive session endings; ground insights in observed session and block data.
-* **Performance, Offline & Privacy:** Start voice capture in **<300 ms**, queue audio/logs offline, support on-device speech/AI options, keep iOS `FamilyActivity` selection tokens local/opaque, and auto-delete raw audio after transcription (configurable, default 7 days).
+* **Client Stack & Offline-First Core:** Cross-platform UI (e.g., Flutter or React Native/Expo) with native Swift/Kotlin bridges for iOS Screen Time (`FamilyControls`, `DeviceActivity`, `ManagedSettings`) and Live Activities, plus Android foreground timer/usage/blocking APIs, backed by local SQLite/Drift storage and a `<300 ms` voice capture trigger.
+* **Server Sync & Storage:** Idempotent batch sync API (e.g., `POST /v1/sync/batch`) into a transactional database (e.g., PostgreSQL) paired with pre-aggregated daily/hourly rollups for fast reporting and exports.
+* **Async AI & Coaching Workers:** Background jobs handle cloud transcription/NLP enrichment (when enabled by user privacy mode), multi-session cadence analytics, weekly/monthly report generation, and `CoachingSuggestion` creation.
+
+### Guardrails, Privacy & 30-Day MVP Targets
+
+* **AI & Blocking Guardrails:** Keep user agency central with explicit opt-in, clear OS permission disclosures, one-tap overrides, non-punitive session endings, and data-grounded coaching explanations.
+* **Privacy & Retention:** Support on-device transcription/AI options, keep iOS `FamilyActivitySelection` tokens local/opaque, enforce raw audio auto-deletion after transcription (default 7 days), and support account/data export and deletion.
 * **30-Day MVP Benchmarks:** **≥65%** activation (completing at least one focus window within 24 hours), **≥40%** voice-note adoption on interrupted sessions, and **≥50%** session resume rate after voice-logged interruptions.
-
----
