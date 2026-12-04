@@ -1,4 +1,5 @@
 import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi';
+import { enrichInterruption } from '../ai/pipelines.js';
 import { generateId } from '../auth/crypto.js';
 import { requireAuth } from '../auth/middleware.js';
 import { errorJson } from '../lib/errors.js';
@@ -11,14 +12,10 @@ import {
   mapInterruptionLogRow,
   mapOpenLoopRow,
 } from '../lib/mappers.js';
-import {
-  EnrichInterruptionRequestSchema,
-  InterruptionParseAndReentrySchema,
-} from '../schemas/ai.js';
+import { EnrichInterruptionRequestSchema } from '../schemas/ai.js';
 import { ApiErrorSchema } from '../schemas/entities.js';
 import { AudioUploadResponseSchema, EnrichInterruptionResponseSchema } from '../schemas/reports.js';
-import { parseInterruptionDeterministic } from '../services/heuristics.js';
-import type { AppEnv } from '../types.js';
+import type { AppDeps, AppEnv } from '../types.js';
 
 const MAX_AUDIO_BYTES = 2 * 1024 * 1024;
 
@@ -161,7 +158,7 @@ const enrichInterruptionRoute = createRoute({
   },
 });
 
-export function registerInterruptionRoutes(app: OpenAPIHono<AppEnv>): void {
+export function registerInterruptionRoutes(app: OpenAPIHono<AppEnv>, deps: AppDeps = {}): void {
   app.use('/v1/interruptions/*', requireAuth);
 
   app.openapi(uploadAudioRoute, async (c) => {
@@ -255,6 +252,7 @@ export function registerInterruptionRoutes(app: OpenAPIHono<AppEnv>): void {
 
   app.openapi(enrichInterruptionRoute, async (c) => {
     const userId = c.get('userId');
+    const requestId = c.get('requestId');
     const { id } = c.req.valid('param');
     const body = c.req.valid('json');
 
@@ -283,31 +281,41 @@ export function registerInterruptionRoutes(app: OpenAPIHono<AppEnv>): void {
       return errorJson(c, 404, 'INTERRUPTION_NOT_FOUND', 'Interruption log not found');
     }
 
-    const transcript = body.transcript ?? intrRow.transcript;
-    if (!transcript || transcript.trim().length === 0) {
-      return errorJson(
-        c,
-        400,
-        'TRANSCRIPT_REQUIRED',
-        'A transcript is required when cloud audio transcription has not run',
-      );
-    }
-
     const windowRow = await c.env.DB.prepare(
       'SELECT * FROM focus_windows WHERE id = ? AND user_id = ?',
     )
       .bind(intrRow.focus_window_id, userId)
       .first<DbFocusWindowRow>();
 
-    const parsedRaw = parseInterruptionDeterministic({
-      transcript,
-      task_title: windowRow?.task_title ?? 'Focus session',
-      session_objective: windowRow?.ai_suggested_objective ?? windowRow?.task_title ?? null,
-      remaining_focus_sec: body.remaining_focus_sec,
-      interruption_elapsed_sec: body.interruption_elapsed_sec,
-    });
+    const enrichResult = await enrichInterruption(
+      c.env,
+      {
+        transcript: body.transcript ?? intrRow.transcript,
+        audio_r2_key: intrRow.audio_r2_key,
+        task_title: windowRow?.task_title ?? 'Focus session',
+        session_objective: windowRow?.ai_suggested_objective ?? windowRow?.task_title ?? null,
+        cognitive_load: windowRow?.cognitive_load ?? 'analytical',
+        remaining_focus_sec: body.remaining_focus_sec,
+        interruption_elapsed_sec: body.interruption_elapsed_sec,
+      },
+      {
+        userId,
+        requestId,
+        privacyMode: profileRow?.privacy_mode,
+      },
+      deps,
+    );
 
-    const parsed = InterruptionParseAndReentrySchema.parse(parsedRaw);
+    if (!enrichResult.ok) {
+      return errorJson(
+        c,
+        400,
+        'TRANSCRIPT_REQUIRED',
+        'A transcript is required when cloud audio transcription is unavailable',
+      );
+    }
+
+    const { transcript, parsed, source, sttSource } = enrichResult;
     const nowIso = new Date().toISOString();
 
     await c.env.DB.prepare(
@@ -376,8 +384,11 @@ export function registerInterruptionRoutes(app: OpenAPIHono<AppEnv>): void {
 
     logInfo('interruption_enriched', {
       userId,
+      requestId,
       privacyMode: profileRow?.privacy_mode,
       interruptionId: id,
+      source,
+      sttSource,
       transcript,
       ai_category: parsed.ai_category,
       todosExtracted: parsed.ai_extracted_todos.length,

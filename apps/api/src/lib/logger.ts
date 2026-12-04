@@ -14,6 +14,14 @@ const SENSITIVE_KEYS = new Set([
   'reentry_anchor',
   'ai_summary',
   'ai_reentry_brief',
+  'session_objective',
+  'title',
+  'description',
+  'prompt',
+  'user_prompt',
+  'system_prompt',
+  'raw_response',
+  'raw_text',
   'token',
   'id_token',
   'refresh_token',
@@ -22,6 +30,8 @@ const SENSITIVE_KEYS = new Set([
   'secret',
   'api_key',
 ]);
+
+const SAFE_TELEMETRY_KEYS = new Set(['prompttokens', 'candidatetokens', 'totaltokens']);
 
 function redactForPrivacy(
   payload: Record<string, unknown>,
@@ -32,11 +42,14 @@ function redactForPrivacy(
   for (const [key, value] of Object.entries(payload)) {
     const lower = key.toLowerCase();
     if (
-      lower.includes('token') ||
-      lower.includes('secret') ||
-      lower.includes('password') ||
-      lower.includes('authorization') ||
-      lower.includes('api_key')
+      !SAFE_TELEMETRY_KEYS.has(lower) &&
+      (lower.includes('token') ||
+        lower.includes('secret') ||
+        lower.includes('password') ||
+        lower.includes('authorization') ||
+        lower.includes('api_key') ||
+        lower.includes('x-goog-api-key') ||
+        lower.includes('apikey'))
     ) {
       cleaned[key] = '[REDACTED]';
       continue;

@@ -87,8 +87,8 @@ export function createApp(deps: AppDeps = {}): OpenAPIHono<AppEnv> {
   registerSyncRoutes(app);
   registerBlockRuleRoutes(app);
   registerOpenLoopRoutes(app);
-  registerInterruptionRoutes(app);
-  registerAiRoutes(app);
+  registerInterruptionRoutes(app, deps);
+  registerAiRoutes(app, deps);
   registerReportRoutes(app);
   registerCoachingRoutes(app);
 
