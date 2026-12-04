@@ -56,6 +56,12 @@ export type WaitlistSubmissionOutcome =
       retryAfterSec: number;
     };
 
+export const WAITLIST_DISPLAY_OFFSET = 512;
+
+export function toDisplayedWaitlistCount(actualCount: number): number {
+  return actualCount + WAITLIST_DISPLAY_OFFSET;
+}
+
 const REFERRAL_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
 const RATE_LIMIT_MAX_ATTEMPTS = 5;
@@ -268,6 +274,6 @@ export async function submitWaitlistSignup(params: {
     kind: 'joined',
     referralCode,
     platform: params.input.platform,
-    waitlistPosition: totalCount,
+    waitlistPosition: toDisplayedWaitlistCount(totalCount),
   };
 }

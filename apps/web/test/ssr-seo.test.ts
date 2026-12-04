@@ -35,6 +35,7 @@ describe('SSR Landing Page, SEO Metadata & Flagship UI Gating', () => {
     expect(html).toContain('data-testid="waitlist-form-hero"');
     expect(html).toContain('data-testid="waitlist-form-footer"');
     expect(html).toContain('Join Waitlist');
+    expect(html).toMatch(/\b5\d{2}\+ builders already queued\./);
   });
 
   it('hides waitlist forms and shows paused cohort state when Flagship waitlist_enabled is false', async () => {
@@ -97,8 +98,10 @@ describe('SSR Landing Page, SEO Metadata & Flagship UI Gating', () => {
     const statusBody = (await statusRes.json()) as {
       waitlist_enabled: boolean;
       reason: string;
+      waitlist_count: number;
     };
     expect(statusBody.waitlist_enabled).toBe(false);
     expect(statusBody.reason).toBe('OVERRIDE');
+    expect(statusBody.waitlist_count).toBeGreaterThanOrEqual(512);
   });
 });

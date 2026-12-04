@@ -9,7 +9,12 @@ import {
 } from './lib/flags.js';
 import { logError } from './lib/logger.js';
 import { buildSeoHeadTags, type WebPageRoute } from './lib/seo.js';
-import { WaitlistSubmitSchema, getWaitlistCount, submitWaitlistSignup } from './lib/waitlist.js';
+import {
+  WaitlistSubmitSchema,
+  getWaitlistCount,
+  submitWaitlistSignup,
+  toDisplayedWaitlistCount,
+} from './lib/waitlist.js';
 
 const FALLBACK_HTML_SHELL = `<!doctype html>
 <html lang="en">
@@ -68,7 +73,7 @@ async function renderSsrPage(
   route: WebPageRoute,
 ): Promise<Response> {
   const { targetingKey, isNew } = resolveVisitorTargetingKey(c.req.header('Cookie'));
-  const [flag, waitlistCount, template] = await Promise.all([
+  const [flag, actualWaitlistCount, template] = await Promise.all([
     evaluateWaitlistFlag(c.env, { targetingKey }),
     getWaitlistCount(c.env.WAITLIST_DB),
     loadHtmlTemplate(c.env, c.req.url),
@@ -80,7 +85,7 @@ async function renderSsrPage(
     siteUrl,
     waitlistEnabled: flag.enabled,
     flagReason: flag.reason,
-    waitlistCount,
+    waitlistCount: toDisplayedWaitlistCount(actualWaitlistCount),
   };
 
   const seoHead = buildSeoHeadTags(siteUrl, route);
@@ -138,7 +143,7 @@ export function createWebApp(): Hono<{ Bindings: Env }> {
 
   app.get('/api/waitlist/status', async (c) => {
     const { targetingKey, isNew } = resolveVisitorTargetingKey(c.req.header('Cookie'));
-    const [flag, waitlistCount] = await Promise.all([
+    const [flag, actualWaitlistCount] = await Promise.all([
       evaluateWaitlistFlag(c.env, { targetingKey }),
       getWaitlistCount(c.env.WAITLIST_DB),
     ]);
@@ -146,7 +151,7 @@ export function createWebApp(): Hono<{ Bindings: Env }> {
     return c.json({
       waitlist_enabled: flag.enabled,
       reason: flag.reason,
-      waitlist_count: waitlistCount,
+      waitlist_count: toDisplayedWaitlistCount(actualWaitlistCount),
     });
   });
 
