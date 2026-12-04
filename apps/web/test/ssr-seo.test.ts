@@ -1,0 +1,104 @@
+import { env } from 'cloudflare:workers';
+import { describe, expect, it } from 'vite-plus/test';
+import { createWebApp } from '../src/worker.js';
+
+describe('SSR Landing Page, SEO Metadata & Flagship UI Gating', () => {
+  it('renders semantic HTML5, SEO/OG/Twitter tags, JSON-LD, and waitlist form when Flagship waitlist_enabled is true', async () => {
+    const app = createWebApp();
+    const res = await app.request(
+      'https://focuslog.app/',
+      {},
+      { ...env, SITE_URL: 'https://focuslog.app', WAITLIST_FLAG_OVERRIDE: 'true' },
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('text/html');
+    expect(res.headers.get('set-cookie')).toContain('fl_vid=');
+
+    const html = await res.text();
+    expect(html).toContain('<header');
+    expect(html).toContain('<main');
+    expect(html).toContain('<section');
+    expect(html).toContain('<article');
+    expect(html).toContain('<footer');
+
+    expect(html).toContain('<title>Focus Log — Adaptive Deep Work');
+    expect(html).toContain('<link rel="canonical" href="https://focuslog.app/" />');
+    expect(html).toContain('property="og:title"');
+    expect(html).toContain('name="twitter:card" content="summary_large_image"');
+    expect(html).toContain('application/ld+json');
+    expect(html).toContain('SoftwareApplication');
+
+    expect(html).toContain('&lt;300 ms');
+    expect(html).toContain('Re-Entry Brief');
+    expect(html).toContain('open loops');
+    expect(html).toContain('data-testid="waitlist-form-hero"');
+    expect(html).toContain('data-testid="waitlist-form-footer"');
+    expect(html).toContain('Join Waitlist');
+  });
+
+  it('hides waitlist forms and shows paused cohort state when Flagship waitlist_enabled is false', async () => {
+    const app = createWebApp();
+    const res = await app.request(
+      'https://focuslog.app/',
+      {},
+      { ...env, SITE_URL: 'https://focuslog.app', WAITLIST_FLAG_OVERRIDE: 'false' },
+    );
+
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain('data-testid="waitlist-paused-hero"');
+    expect(html).toContain('data-testid="waitlist-paused-footer"');
+    expect(html).not.toContain('data-testid="waitlist-form-hero"');
+    expect(html).toContain('See How It Works');
+  });
+
+  it('serves /privacy, /terms, /robots.txt, /sitemap.xml, and /api/waitlist/status', async () => {
+    const app = createWebApp();
+
+    const privacyRes = await app.request(
+      'https://focuslog.app/privacy',
+      {},
+      { ...env, SITE_URL: 'https://focuslog.app' },
+    );
+    expect(privacyRes.status).toBe(200);
+    expect(await privacyRes.text()).toContain('On-Device Only');
+
+    const termsRes = await app.request(
+      'https://focuslog.app/terms',
+      {},
+      { ...env, SITE_URL: 'https://focuslog.app' },
+    );
+    expect(termsRes.status).toBe(200);
+    expect(await termsRes.text()).toContain('Early Access');
+
+    const robotsRes = await app.request(
+      'https://focuslog.app/robots.txt',
+      {},
+      { ...env, SITE_URL: 'https://focuslog.app' },
+    );
+    expect(robotsRes.status).toBe(200);
+    expect(await robotsRes.text()).toContain('Sitemap: https://focuslog.app/sitemap.xml');
+
+    const sitemapRes = await app.request(
+      'https://focuslog.app/sitemap.xml',
+      {},
+      { ...env, SITE_URL: 'https://focuslog.app' },
+    );
+    expect(sitemapRes.status).toBe(200);
+    expect(await sitemapRes.text()).toContain('<loc>https://focuslog.app/privacy</loc>');
+
+    const statusRes = await app.request(
+      'https://focuslog.app/api/waitlist/status',
+      {},
+      { ...env, WAITLIST_FLAG_OVERRIDE: 'false' },
+    );
+    expect(statusRes.status).toBe(200);
+    const statusBody = (await statusRes.json()) as {
+      waitlist_enabled: boolean;
+      reason: string;
+    };
+    expect(statusBody.waitlist_enabled).toBe(false);
+    expect(statusBody.reason).toBe('OVERRIDE');
+  });
+});

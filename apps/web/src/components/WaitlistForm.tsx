@@ -1,0 +1,331 @@
+import { useEffect, useId, useState, type FormEvent } from 'react';
+import type { WaitlistPlatform } from '../lib/waitlist.js';
+
+interface WaitlistFormProps {
+  variant: 'hero' | 'footer';
+  waitlistEnabled: boolean;
+  siteUrl: string;
+  initialCount?: number;
+}
+
+type SubmitState =
+  | { status: 'idle' }
+  | { status: 'submitting' }
+  | { status: 'error'; message: string }
+  | {
+      status: 'confirmed';
+      alreadyJoined: boolean;
+      referralCode: string;
+      platform: WaitlistPlatform;
+      waitlistPosition?: number;
+    };
+
+const PLATFORM_OPTIONS: ReadonlyArray<{ value: WaitlistPlatform; label: string }> = [
+  { value: 'ios', label: 'iOS' },
+  { value: 'android', label: 'Android' },
+  { value: 'both', label: 'Both' },
+];
+
+export function WaitlistForm({
+  variant,
+  waitlistEnabled,
+  siteUrl,
+  initialCount = 0,
+}: WaitlistFormProps) {
+  const emailId = useId();
+  const roleId = useId();
+  const errorId = useId();
+
+  const [email, setEmail] = useState('');
+  const [role, setRole] = useState('');
+  const [platform, setPlatform] = useState<WaitlistPlatform>('both');
+  const [companyWebsite, setCompanyWebsite] = useState('');
+  const [referredBy, setReferredBy] = useState('');
+  const [formStartedAt, setFormStartedAt] = useState<number | undefined>(undefined);
+  const [submitState, setSubmitState] = useState<SubmitState>({ status: 'idle' });
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    setFormStartedAt(Date.now());
+    const params = new URLSearchParams(window.location.search);
+    const refParam = params.get('ref')?.trim();
+    if (refParam && /^FL-[A-Z0-9]{6}$/i.test(refParam)) {
+      setReferredBy(refParam.toUpperCase());
+    }
+  }, []);
+
+  if (!waitlistEnabled) {
+    return (
+      <div data-testid={`waitlist-paused-${variant}`} className="paper-card rounded-2xl p-6">
+        <div className="flex items-start gap-3">
+          <span className="mt-1 inline-flex h-2.5 w-2.5 shrink-0 rounded-full bg-[#C26D3A]" />
+          <div>
+            <p className="text-sm font-semibold text-[#1C1917]">
+              Early access waitlist is currently paused
+            </p>
+            <p className="mt-1 text-sm text-[#57534E]">
+              Our current private beta cohort for iOS and Android is full. Explore how Focus Log
+              protects deep work and check back soon for the next onboarding wave.
+            </p>
+            <a
+              href="#how-it-works"
+              className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-[#244B41] underline decoration-[#244B41]/30 underline-offset-4 hover:decoration-[#244B41]"
+            >
+              Explore the interactive workflow
+              <span aria-hidden="true">-&gt;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setSubmitState({
+        status: 'error',
+        message: 'Please enter a valid email address so we can send your invite.',
+      });
+      return;
+    }
+
+    setSubmitState({ status: 'submitting' });
+    setCopied(false);
+
+    try {
+      const response = await fetch('/api/waitlist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: trimmedEmail,
+          platform,
+          role: role.trim() || undefined,
+          referredBy: referredBy || undefined,
+          companyWebsite,
+          formStartedAt,
+        }),
+      });
+
+      const payload = (await response.json()) as {
+        status?: string;
+        referralCode?: string;
+        platform?: WaitlistPlatform;
+        waitlistPosition?: number;
+        error?: { message?: string };
+      };
+
+      if (!response.ok) {
+        setSubmitState({
+          status: 'error',
+          message:
+            payload.error?.message ?? 'Could not complete waitlist signup. Please try again.',
+        });
+        return;
+      }
+
+      setSubmitState({
+        status: 'confirmed',
+        alreadyJoined: payload.status === 'already_joined',
+        referralCode: payload.referralCode ?? 'FL-EARLY1',
+        platform: payload.platform ?? platform,
+        waitlistPosition: payload.waitlistPosition,
+      });
+    } catch {
+      setSubmitState({
+        status: 'error',
+        message: 'Network connection interrupted. Please try submitting again.',
+      });
+    }
+  }
+
+  if (submitState.status === 'confirmed') {
+    const shareBase =
+      typeof window !== 'undefined' ? window.location.origin : siteUrl.replace(/\/+$/, '');
+    const shareUrl = `${shareBase}/?ref=${submitState.referralCode}`;
+
+    return (
+      <div
+        data-testid={`waitlist-confirmed-${variant}`}
+        role="status"
+        aria-live="polite"
+        className="paper-card rounded-2xl border-[#244B41]/30 bg-[#F4F8F6] p-6"
+      >
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#244B41] px-3 py-1 text-xs font-semibold text-[#FAF8F4]">
+              {submitState.alreadyJoined ? 'Already on list' : 'Spot reserved'}
+            </span>
+            <h3 className="font-display mt-3 text-2xl font-medium text-[#1C1917]">
+              {submitState.alreadyJoined
+                ? 'You are already reserved for early access.'
+                : 'You are on the Focus Log waitlist.'}
+            </h3>
+            <p className="mt-1 text-sm text-[#57534E]">
+              Platform preference:{' '}
+              <strong className="font-semibold uppercase text-[#1C1917]">
+                {submitState.platform}
+              </strong>
+              {submitState.waitlistPosition
+                ? ` · Cohort member #${submitState.waitlistPosition}`
+                : ''}
+            </p>
+          </div>
+          <span className="font-mono-num rounded-lg border border-[#D6E2DC] bg-white px-2.5 py-1 text-xs font-semibold text-[#244B41]">
+            {submitState.referralCode}
+          </span>
+        </div>
+
+        <div className="mt-4 rounded-xl border border-[#D6E2DC] bg-white p-3.5">
+          <p className="text-xs font-medium uppercase tracking-wider text-[#57534E]">
+            Share with a teammate to unlock priority beta access
+          </p>
+          <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+            <input
+              id={`${emailId}-referral-url`}
+              name="referralUrl"
+              type="text"
+              readOnly
+              aria-label="Your personal referral invite link"
+              value={shareUrl}
+              className="font-mono-num w-full rounded-lg border border-[#E6E0D5] bg-[#FAF8F4] px-3 py-2 text-xs text-[#1C1917]"
+            />
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(shareUrl);
+                  setCopied(true);
+                } catch {
+                  setCopied(true);
+                }
+              }}
+              className="shrink-0 rounded-lg bg-[#244B41] px-4 py-2 text-xs font-semibold text-[#FAF8F4] transition-colors hover:bg-[#1B3A32]"
+            >
+              {copied ? 'Copied!' : 'Copy Invite Link'}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const hasError = submitState.status === 'error';
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      noValidate
+      data-testid={`waitlist-form-${variant}`}
+      className="paper-card rounded-2xl p-5 sm:p-6"
+    >
+      {/* Off-screen honeypot field for bot filtering */}
+      <div className="sr-only" aria-hidden="true">
+        <label htmlFor={`${emailId}-company`}>Company website</label>
+        <input
+          id={`${emailId}-company`}
+          type="text"
+          name="companyWebsite"
+          tabIndex={-1}
+          autoComplete="off"
+          value={companyWebsite}
+          onChange={(e) => setCompanyWebsite(e.target.value)}
+        />
+      </div>
+
+      <div className="flex flex-col gap-3.5">
+        <div className="flex flex-col gap-2.5 sm:flex-row">
+          <div className="flex-1">
+            <label htmlFor={emailId} className="sr-only">
+              Work or personal email
+            </label>
+            <input
+              id={emailId}
+              name="email"
+              type="email"
+              required
+              autoComplete="email"
+              placeholder="you@domain.com"
+              aria-invalid={hasError}
+              aria-describedby={hasError ? errorId : undefined}
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (hasError) {
+                  setSubmitState({ status: 'idle' });
+                }
+              }}
+              className="w-full rounded-xl border border-[#D8D0C3] bg-[#FAF8F4] px-4 py-3 text-sm text-[#1C1917] placeholder:text-[#78716C] focus:border-[#244B41] focus:bg-white"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={submitState.status === 'submitting'}
+            className="inline-flex shrink-0 items-center justify-center rounded-xl bg-[#244B41] px-6 py-3 text-sm font-semibold text-[#FAF8F4] shadow-sm transition-all hover:bg-[#1B3A32] disabled:cursor-not-allowed disabled:opacity-65"
+          >
+            {submitState.status === 'submitting' ? 'Reserving spot...' : 'Join Waitlist'}
+          </button>
+        </div>
+
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div
+            role="radiogroup"
+            aria-label="Preferred mobile platform"
+            className="flex flex-wrap items-center gap-1.5"
+          >
+            <span className="mr-1 text-xs font-medium text-[#57534E]">Platform:</span>
+            {PLATFORM_OPTIONS.map((option) => {
+              const selected = platform === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => setPlatform(option.value)}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    selected
+                      ? 'bg-[#1C1917] text-[#FAF8F4]'
+                      : 'border border-[#E6E0D5] bg-[#FAF8F4] text-[#57534E] hover:bg-[#F2EDE4]'
+                  }`}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex-1 sm:max-w-[230px]">
+            <label htmlFor={roleId} className="sr-only">
+              Optional role or workflow
+            </label>
+            <input
+              id={roleId}
+              name="role"
+              type="text"
+              maxLength={80}
+              placeholder="Role (optional)"
+              value={role}
+              onChange={(e) => setRole(e.target.value)}
+              className="w-full rounded-lg border border-[#E6E0D5] bg-[#FAF8F4] px-3 py-1.5 text-xs text-[#1C1917] placeholder:text-[#78716C] focus:border-[#244B41] focus:bg-white"
+            />
+          </div>
+        </div>
+
+        {hasError && (
+          <p id={errorId} role="alert" className="text-xs font-medium text-[#A25529]">
+            {submitState.message}
+          </p>
+        )}
+
+        <p className="text-xs text-[#78716C]">
+          No spam. Private beta invites roll out weekly for iOS &amp; Android.
+          {initialCount > 0 ? ` ${initialCount}+ builders already queued.` : ''}
+        </p>
+      </div>
+    </form>
+  );
+}

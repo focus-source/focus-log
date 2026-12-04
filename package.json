@@ -9,7 +9,13 @@
     "api:dev": "pnpm --filter @focus-log/api dev",
     "api:build:staging": "pnpm --filter @focus-log/api build:staging",
     "api:deploy:staging:dry-run": "pnpm --filter @focus-log/api deploy:staging:dry-run",
-    "openapi:export": "pnpm --filter @focus-log/api openapi:export"
+    "openapi:export": "pnpm --filter @focus-log/api openapi:export",
+    "web:dev": "pnpm --filter @focus-log/web dev",
+    "web:types": "pnpm --filter @focus-log/web types",
+    "web:typecheck": "pnpm --filter @focus-log/web typecheck",
+    "web:test": "pnpm --filter @focus-log/web test",
+    "web:build:staging": "pnpm --filter @focus-log/web build:staging",
+    "web:deploy:staging:dry-run": "pnpm --filter @focus-log/web deploy:staging:dry-run"
   },
   "devDependencies": {
     "vite-plus": "1.8.0"

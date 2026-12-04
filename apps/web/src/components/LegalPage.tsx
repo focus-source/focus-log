@@ -1,0 +1,89 @@
+import { Footer } from './Footer.js';
+import { Navbar } from './Navbar.js';
+
+interface LegalPageProps {
+  kind: 'privacy' | 'terms';
+  waitlistEnabled: boolean;
+  siteUrl: string;
+}
+
+export function LegalPage({ kind, waitlistEnabled, siteUrl }: LegalPageProps) {
+  const isPrivacy = kind === 'privacy';
+
+  return (
+    <div className="min-h-screen bg-[#FAF8F4] text-[#1C1917]">
+      <Navbar waitlistEnabled={waitlistEnabled} />
+
+      <main id="main-content" className="mx-auto max-w-3xl px-4 py-14 sm:px-6">
+        <article className="paper-card rounded-3xl p-7 sm:p-10">
+          <p className="text-xs font-semibold uppercase tracking-widest text-[#244B41]">
+            {isPrivacy ? 'Privacy Principles' : 'Terms of Early Access'}
+          </p>
+          <h1 className="font-display mt-3 text-3xl font-medium text-[#1C1917] sm:text-4xl">
+            {isPrivacy
+              ? 'Privacy & On-Device Processing Commitments'
+              : 'Focus Log Waitlist & Early Access Terms'}
+          </h1>
+
+          {isPrivacy ? (
+            <div className="mt-6 space-y-4 text-sm leading-relaxed text-[#57534E]">
+              <p>
+                <strong className="text-[#1C1917]">On-device privacy control:</strong> Users can set
+                their Focus Log mobile app to <em>On-Device Only</em>, which blocks cloud AI calls
+                and audio uploads completely while preserving local open-loop extraction and window
+                sizing.
+              </p>
+              <p>
+                <strong className="text-[#1C1917]">Auto-expiring audio:</strong> When cloud voice
+                transcription is enabled, raw interruption audio expires automatically on a short
+                user-configured retention window (default 7 days) and is removed on account
+                deletion.
+              </p>
+              <p>
+                <strong className="text-[#1C1917]">Waitlist data hygiene:</strong> Your email and
+                preferred mobile platform are stored solely to coordinate beta access invitations
+                and optional referral tracking. We never sell or share waitlist emails with
+                third-party brokers.
+              </p>
+            </div>
+          ) : (
+            <div className="mt-6 space-y-4 text-sm leading-relaxed text-[#57534E]">
+              <p>
+                <strong className="text-[#1C1917]">Early access invitations:</strong> Joining the
+                waitlist reserves a spot in our progressive iOS (TestFlight) and Android rollout.
+                Waitlist availability may be toggled dynamically via Cloudflare Flagship.
+              </p>
+              <p>
+                <strong className="text-[#1C1917]">Contact:</strong> For beta access or privacy
+                questions, contact{' '}
+                <a
+                  href="mailto:hello@focuslog.app"
+                  className="font-semibold text-[#244B41] underline"
+                >
+                  hello@focuslog.app
+                </a>
+                .
+              </p>
+            </div>
+          )}
+
+          <div className="mt-8 border-t border-[#E6E0D5] pt-6">
+            <a
+              href="/"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-[#244B41] hover:underline"
+            >
+              &lt;- Back to Focus Log home
+            </a>
+          </div>
+        </article>
+      </main>
+
+      <Footer
+        waitlistEnabled={waitlistEnabled}
+        siteUrl={siteUrl}
+        waitlistCount={0}
+        showBottomCta={false}
+      />
+    </div>
+  );
+}

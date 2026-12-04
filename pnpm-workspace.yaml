@@ -1,5 +1,6 @@
 packages:
   - 'apps/api'
+  - 'apps/web'
 
 overrides:
   vite: 'npm:@voidzero-dev/vite-plus-core@8.3.8001'
