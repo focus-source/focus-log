@@ -1,0 +1,3412 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Focus Log API",
+    "version": "1.4.0",
+    "description": "Offline-first focus window, voice interruption logging, app blocking, reporting, and AI effectiveness coaching API."
+  },
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "HealthResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ]
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-03T04:00:00.000Z"
+          }
+        },
+        "required": [
+          "status",
+          "timestamp"
+        ]
+      },
+      "AuthSessionResponse": {
+        "type": "object",
+        "properties": {
+          "access_token": {
+            "type": "string"
+          },
+          "token_type": {
+            "type": "string",
+            "enum": [
+              "Bearer"
+            ]
+          },
+          "expires_in": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true
+          },
+          "refresh_token": {
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/User"
+          },
+          "rhythm_profile": {
+            "$ref": "#/components/schemas/UserRhythmProfile"
+          },
+          "identities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuthIdentity"
+            }
+          }
+        },
+        "required": [
+          "access_token",
+          "token_type",
+          "expires_in",
+          "refresh_token",
+          "user",
+          "rhythm_profile",
+          "identities"
+        ]
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "display_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-03T04:00:00.000Z"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-03T04:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "display_name",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "UserRhythmProfile": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string"
+          },
+          "peak_focus_windows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PeakFocusWindow"
+            }
+          },
+          "high_interruption_hours": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 23
+            }
+          },
+          "preferred_block_by_load": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PreferredBlockDuration"
+            }
+          },
+          "default_blocklist_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "privacy_mode": {
+            "$ref": "#/components/schemas/PrivacyMode"
+          },
+          "audio_retention_days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 90
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-03T04:00:00.000Z"
+          }
+        },
+        "required": [
+          "user_id",
+          "peak_focus_windows",
+          "high_interruption_hours",
+          "preferred_block_by_load",
+          "default_blocklist_id",
+          "privacy_mode",
+          "audio_retention_days",
+          "updated_at"
+        ]
+      },
+      "PeakFocusWindow": {
+        "type": "object",
+        "properties": {
+          "start_hour_utc": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 23
+          },
+          "end_hour_utc": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 23
+          },
+          "completion_rate": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "sample_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "start_hour_utc",
+          "end_hour_utc",
+          "completion_rate",
+          "sample_count"
+        ]
+      },
+      "PreferredBlockDuration": {
+        "type": "object",
+        "properties": {
+          "focus_sec": {
+            "type": "integer",
+            "minimum": 300,
+            "maximum": 7200
+          },
+          "break_sec": {
+            "type": "integer",
+            "minimum": 180,
+            "maximum": 1800
+          }
+        },
+        "required": [
+          "focus_sec",
+          "break_sec"
+        ]
+      },
+      "PrivacyMode": {
+        "type": "string",
+        "enum": [
+          "on_device_only",
+          "on_device_preferred",
+          "cloud_assisted"
+        ]
+      },
+      "AuthIdentity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "string"
+          },
+          "provider": {
+            "$ref": "#/components/schemas/AuthProvider"
+          },
+          "provider_subject": {
+            "type": "string"
+          },
+          "provider_email": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-03T04:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "user_id",
+          "provider",
+          "provider_subject",
+          "provider_email",
+          "created_at"
+        ]
+      },
+      "AuthProvider": {
+        "type": "string",
+        "enum": [
+          "apple",
+          "google",
+          "email"
+        ]
+      },
+      "ApiError": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "details": {
+                "type": "object",
+                "additionalProperties": {
+                  "nullable": true
+                }
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "AuthExchangeRequest": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "$ref": "#/components/schemas/OidcProvider"
+          },
+          "id_token": {
+            "type": "string",
+            "minLength": 10
+          },
+          "nonce": {
+            "type": "string",
+            "minLength": 1
+          },
+          "display_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "device_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "provider",
+          "id_token"
+        ]
+      },
+      "OidcProvider": {
+        "type": "string",
+        "enum": [
+          "apple",
+          "google"
+        ]
+      },
+      "AuthLinkResponse": {
+        "type": "object",
+        "properties": {
+          "linked": {
+            "type": "boolean"
+          },
+          "identities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuthIdentity"
+            }
+          }
+        },
+        "required": [
+          "linked",
+          "identities"
+        ]
+      },
+      "AuthLinkRequest": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "$ref": "#/components/schemas/OidcProvider"
+          },
+          "id_token": {
+            "type": "string",
+            "minLength": 10
+          },
+          "nonce": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "provider",
+          "id_token"
+        ]
+      },
+      "AuthRefreshResponse": {
+        "type": "object",
+        "properties": {
+          "access_token": {
+            "type": "string"
+          },
+          "token_type": {
+            "type": "string",
+            "enum": [
+              "Bearer"
+            ]
+          },
+          "expires_in": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true
+          },
+          "refresh_token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "access_token",
+          "token_type",
+          "expires_in",
+          "refresh_token"
+        ]
+      },
+      "AuthRefreshRequest": {
+        "type": "object",
+        "properties": {
+          "refresh_token": {
+            "type": "string",
+            "minLength": 16
+          },
+          "device_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "refresh_token"
+        ]
+      },
+      "AuthLogoutResponse": {
+        "type": "object",
+        "properties": {
+          "revoked": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "revoked"
+        ]
+      },
+      "AuthLogoutRequest": {
+        "type": "object",
+        "properties": {
+          "refresh_token": {
+            "type": "string",
+            "minLength": 16
+          }
+        },
+        "required": [
+          "refresh_token"
+        ]
+      },
+      "MeResponse": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/User"
+          },
+          "rhythm_profile": {
+            "$ref": "#/components/schemas/UserRhythmProfile"
+          },
+          "identities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuthIdentity"
+            }
+          }
+        },
+        "required": [
+          "user",
+          "rhythm_profile",
+          "identities"
+        ]
+      },
+      "PatchRhythmProfileRequest": {
+        "type": "object",
+        "properties": {
+          "privacy_mode": {
+            "$ref": "#/components/schemas/PrivacyMode"
+          },
+          "audio_retention_days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 90
+          },
+          "default_blocklist_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "peak_focus_windows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PeakFocusWindow"
+            }
+          },
+          "high_interruption_hours": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 23
+            }
+          },
+          "preferred_block_by_load": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PreferredBlockDuration"
+            }
+          }
+        }
+      },
+      "DeleteMeResponse": {
+        "type": "object",
+        "properties": {
+          "deleted": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "purged_audio_objects": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "deleted",
+          "purged_audio_objects"
+        ]
+      },
+      "SyncBatchResponse": {
+        "type": "object",
+        "properties": {
+          "synced_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-03T04:00:00.000Z"
+          },
+          "accepted_ids": {
+            "type": "object",
+            "properties": {
+              "app_block_rules": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "focus_windows": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "interruption_logs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "open_loops": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "break_sessions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "app_block_rules",
+              "focus_windows",
+              "interruption_logs",
+              "open_loops",
+              "break_sessions"
+            ]
+          },
+          "coaching_suggestions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CoachingSuggestion"
+            }
+          },
+          "server_changes": {
+            "type": "object",
+            "properties": {
+              "app_block_rules": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/AppBlockRule"
+                }
+              },
+              "focus_windows": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/FocusWindow"
+                }
+              },
+              "interruption_logs": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/InterruptionLog"
+                }
+              },
+              "open_loops": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/OpenLoop"
+                }
+              },
+              "break_sessions": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/BreakSession"
+                }
+              }
+            },
+            "required": [
+              "app_block_rules",
+              "focus_windows",
+              "interruption_logs",
+              "open_loops",
+              "break_sessions"
+            ]
+          }
+        },
+        "required": [
+          "synced_at",
+          "accepted_ids",
+          "coaching_suggestions",
+          "server_changes"
+        ]
+      },
+      "CoachingSuggestion": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "string"
+          },
+          "period_start": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-03"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-03"
+          },
+          "suggestion_type": {
+            "$ref": "#/components/schemas/SuggestionType"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "rationale_metrics": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          },
+          "recommended_action": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          },
+          "status": {
+            "$ref": "#/components/schemas/SuggestionStatus"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-03T04:00:00.000Z"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-03T04:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "user_id",
+          "period_start",
+          "period_end",
+          "suggestion_type",
+          "title",
+          "description",
+          "rationale_metrics",
+          "recommended_action",
+          "status",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "SuggestionType": {
+        "type": "string",
+        "enum": [
+          "window_sizing",
+          "peak_scheduling",
+          "app_block_interval",
+          "break_restoration",
+          "open_loop_batching"
+        ]
+      },
+      "SuggestionStatus": {
+        "type": "string",
+        "enum": [
+          "proposed",
+          "applied",
+          "dismissed"
+        ]
+      },
+      "AppBlockRule": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "user_id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "platform": {
+            "$ref": "#/components/schemas/BlockRulePlatform"
+          },
+          "platform_app_tokens": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "mode": {
+            "$ref": "#/components/schemas/BlockRuleMode"
+          },
+          "starts_at": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "default": null,
+            "example": "2026-12-03T04:00:00.000Z"
+          },
+          "ends_at": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "default": null,
+            "example": "2026-12-03T04:00:00.000Z"
+          },
+          "keep_active_on_break": {
+            "type": "boolean",
+            "default": false
+          },
+          "shield_attempts_count": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0
+          },
+          "active": {
+            "type": "boolean",
+            "default": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-03T04:00:00.000Z"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-03T04:00:00.000Z"
+          },
+          "deleted_at": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "default": null,
+            "example": "2026-12-03T04:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "platform",
+          "platform_app_tokens",
+          "mode",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "BlockRulePlatform": {
+        "type": "string",
+        "enum": [
+          "ios",
+          "android",
+          "all"
+        ]
+      },
+      "BlockRuleMode": {
+        "type": "string",
+        "enum": [
+          "focus_window",
+          "scheduled_interval"
+        ]
+      },
+      "FocusWindow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "user_id": {
+            "type": "string"
+          },
+          "task_title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "reentry_anchor": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 240,
+            "default": null
+          },
+          "cognitive_load": {
+            "$ref": "#/components/schemas/CognitiveLoad"
+          },
+          "energy_level": {
+            "$ref": "#/components/schemas/EnergyLevel"
+          },
+          "suggested_focus_sec": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 14400
+          },
+          "suggested_break_sec": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 3600,
+            "default": 300
+          },
+          "actual_focus_sec": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0
+          },
+          "blocklist_enabled": {
+            "type": "boolean",
+            "default": false
+          },
+          "selected_app_rule_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": []
+          },
+          "status": {
+            "$ref": "#/components/schemas/FocusWindowStatus"
+          },
+          "drain_rating": {
+            "$ref": "#/components/schemas/DrainRating"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-03T04:00:00.000Z"
+          },
+          "ended_at": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "default": null,
+            "example": "2026-12-03T04:00:00.000Z"
+          },
+          "ai_suggested_objective": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 240,
+            "default": null
+          },
+          "ai_suggested_focus_sec": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 60,
+            "maximum": 14400,
+            "default": null
+          },
+          "ai_suggested_break_sec": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 60,
+            "maximum": 3600,
+            "default": null
+          },
+          "conflict_warning_shown": {
+            "type": "boolean",
+            "default": false
+          },
+          "synced_at": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "example": "2026-12-03T04:00:00.000Z"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-03T04:00:00.000Z"
+          },
+          "deleted_at": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "default": null,
+            "example": "2026-12-03T04:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "task_title",
+          "cognitive_load",
+          "energy_level",
+          "suggested_focus_sec",
+          "started_at",
+          "updated_at"
+        ]
+      },
+      "CognitiveLoad": {
+        "type": "string",
+        "enum": [
+          "deep_creative",
+          "analytical",
+          "routine_admin"
+        ]
+      },
+      "EnergyLevel": {
+        "type": "string",
+        "enum": [
+          "low",
+          "medium",
+          "high"
+        ]
+      },
+      "FocusWindowStatus": {
+        "type": "string",
+        "enum": [
+          "in_progress",
+          "completed",
+          "ended_early"
+        ],
+        "default": "in_progress"
+      },
+      "DrainRating": {
+        "type": "string",
+        "nullable": true,
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          null
+        ],
+        "default": null
+      },
+      "InterruptionLog": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "focus_window_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "user_id": {
+            "type": "string"
+          },
+          "audio_r2_key": {
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          "transcript": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 4000,
+            "default": null
+          },
+          "category": {
+            "$ref": "#/components/schemas/InterruptionCategory"
+          },
+          "duration_sec": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0
+          },
+          "resumed_session": {
+            "type": "boolean",
+            "default": false
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-03T04:00:00.000Z"
+          },
+          "ai_category": {
+            "$ref": "#/components/schemas/InterruptionCategory"
+          },
+          "ai_summary": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500,
+            "default": null
+          },
+          "ai_extracted_todos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExtractedTodoItem"
+            },
+            "default": []
+          },
+          "ai_reentry_brief": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500,
+            "default": null
+          },
+          "synced_at": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "example": "2026-12-03T04:00:00.000Z"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-03T04:00:00.000Z"
+          },
+          "deleted_at": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "default": null,
+            "example": "2026-12-03T04:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "focus_window_id",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "InterruptionCategory": {
+        "type": "string",
+        "nullable": true,
+        "enum": [
+          "call_meeting",
+          "message_email",
+          "person_walkup",
+          "internal_urge",
+          "other",
+          null
+        ],
+        "default": null
+      },
+      "ExtractedTodoItem": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 140
+          },
+          "due_hint": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "title",
+          "due_hint"
+        ]
+      },
+      "OpenLoop": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "user_id": {
+            "type": "string"
+          },
+          "interruption_log_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "focus_window_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "due_hint": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80,
+            "default": null
+          },
+          "status": {
+            "$ref": "#/components/schemas/OpenLoopStatus"
+          },
+          "scheduled_window_id": {
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-03T04:00:00.000Z"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-03T04:00:00.000Z"
+          },
+          "deleted_at": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "default": null,
+            "example": "2026-12-03T04:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "interruption_log_id",
+          "focus_window_id",
+          "title",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "OpenLoopStatus": {
+        "type": "string",
+        "enum": [
+          "open",
+          "resolved",
+          "scheduled",
+          "dismissed"
+        ],
+        "default": "open"
+      },
+      "BreakSession": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "focus_window_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "user_id": {
+            "type": "string"
+          },
+          "suggested_sec": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 3600
+          },
+          "actual_sec": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0
+          },
+          "prompt_selected": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200,
+            "default": null
+          },
+          "completed": {
+            "type": "boolean",
+            "default": false
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-03T04:00:00.000Z"
+          },
+          "ended_at": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "default": null,
+            "example": "2026-12-03T04:00:00.000Z"
+          },
+          "synced_at": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "example": "2026-12-03T04:00:00.000Z"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-03T04:00:00.000Z"
+          },
+          "deleted_at": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "default": null,
+            "example": "2026-12-03T04:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "focus_window_id",
+          "suggested_sec",
+          "started_at",
+          "updated_at"
+        ]
+      },
+      "SyncBatchRequest": {
+        "type": "object",
+        "properties": {
+          "last_synced_at": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "example": "2026-12-03T04:00:00.000Z"
+          },
+          "app_block_rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AppBlockRule"
+            },
+            "maxItems": 200,
+            "default": []
+          },
+          "focus_windows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FocusWindow"
+            },
+            "maxItems": 200,
+            "default": []
+          },
+          "interruption_logs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InterruptionLog"
+            },
+            "maxItems": 500,
+            "default": []
+          },
+          "open_loops": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpenLoop"
+            },
+            "maxItems": 500,
+            "default": []
+          },
+          "break_sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BreakSession"
+            },
+            "maxItems": 200,
+            "default": []
+          }
+        }
+      },
+      "BlockRulesListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AppBlockRule"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "BlockRuleCreateRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "platform": {
+            "$ref": "#/components/schemas/BlockRulePlatform"
+          },
+          "platform_app_tokens": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": []
+          },
+          "mode": {
+            "$ref": "#/components/schemas/BlockRuleMode"
+          },
+          "starts_at": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "example": "2026-12-03T04:00:00.000Z"
+          },
+          "ends_at": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "example": "2026-12-03T04:00:00.000Z"
+          },
+          "keep_active_on_break": {
+            "type": "boolean",
+            "default": false
+          },
+          "active": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "required": [
+          "label",
+          "platform",
+          "mode"
+        ]
+      },
+      "BlockRulePatchRequest": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "platform": {
+            "$ref": "#/components/schemas/BlockRulePlatform"
+          },
+          "platform_app_tokens": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "mode": {
+            "$ref": "#/components/schemas/BlockRuleMode"
+          },
+          "starts_at": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "example": "2026-12-03T04:00:00.000Z"
+          },
+          "ends_at": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "example": "2026-12-03T04:00:00.000Z"
+          },
+          "keep_active_on_break": {
+            "type": "boolean"
+          },
+          "shield_attempts_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "OpenLoopsListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpenLoop"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "OpenLoopPatchRequest": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/OpenLoopStatus"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "due_hint": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80
+          },
+          "scheduled_window_id": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "AudioUploadResponse": {
+        "type": "object",
+        "properties": {
+          "interruption_log_id": {
+            "type": "string"
+          },
+          "audio_r2_key": {
+            "type": "string"
+          },
+          "bytes_written": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true
+          },
+          "content_type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "interruption_log_id",
+          "audio_r2_key",
+          "bytes_written",
+          "content_type"
+        ]
+      },
+      "EnrichInterruptionResponse": {
+        "type": "object",
+        "properties": {
+          "interruption_log": {
+            "$ref": "#/components/schemas/InterruptionLog"
+          },
+          "open_loops": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpenLoop"
+            }
+          }
+        },
+        "required": [
+          "interruption_log",
+          "open_loops"
+        ]
+      },
+      "EnrichInterruptionRequest": {
+        "type": "object",
+        "properties": {
+          "transcript": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "remaining_focus_sec": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 14400,
+            "default": 1200
+          },
+          "interruption_elapsed_sec": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 14400,
+            "default": 30
+          }
+        }
+      },
+      "FocusWindowProposal": {
+        "type": "object",
+        "properties": {
+          "session_objective": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 140
+          },
+          "cognitive_load": {
+            "$ref": "#/components/schemas/CognitiveLoad"
+          },
+          "suggested_focus_sec": {
+            "type": "integer",
+            "minimum": 300,
+            "maximum": 7200
+          },
+          "suggested_break_sec": {
+            "type": "integer",
+            "minimum": 180,
+            "maximum": 1800
+          },
+          "rationale": {
+            "type": "string",
+            "maxLength": 260
+          },
+          "conflict_warning": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "session_objective",
+          "cognitive_load",
+          "suggested_focus_sec",
+          "suggested_break_sec",
+          "rationale",
+          "conflict_warning"
+        ]
+      },
+      "ProposeWindowRequest": {
+        "type": "object",
+        "properties": {
+          "raw_task_input": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "energy_level": {
+            "$ref": "#/components/schemas/EnergyLevel"
+          },
+          "available_window_sec": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 300,
+            "maximum": 28800
+          },
+          "upcoming_calendar_conflicts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CalendarConflictItem"
+            },
+            "maxItems": 10
+          },
+          "rhythm_context": {
+            "type": "object",
+            "properties": {
+              "recent_avg_focus_sec_for_load": {
+                "type": "integer",
+                "nullable": true,
+                "minimum": 300,
+                "maximum": 7200
+              },
+              "recent_completion_rate": {
+                "type": "number",
+                "nullable": true,
+                "minimum": 0,
+                "maximum": 1
+              },
+              "typical_drain_for_load": {
+                "$ref": "#/components/schemas/DrainRating"
+              }
+            }
+          }
+        },
+        "required": [
+          "raw_task_input",
+          "energy_level"
+        ]
+      },
+      "CalendarConflictItem": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-03T04:00:00.000Z"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-03T04:00:00.000Z"
+          }
+        },
+        "required": [
+          "title",
+          "starts_at",
+          "ends_at"
+        ]
+      },
+      "RestorativeBreakPlan": {
+        "type": "object",
+        "properties": {
+          "break_sec": {
+            "type": "integer",
+            "minimum": 180,
+            "maximum": 1800
+          },
+          "reset_prompts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResetPrompt"
+            },
+            "minItems": 2,
+            "maxItems": 3
+          },
+          "anti_scroll_nudge": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 200
+          },
+          "recommend_longer_recovery": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "break_sec",
+          "reset_prompts",
+          "anti_scroll_nudge",
+          "recommend_longer_recovery"
+        ]
+      },
+      "ResetPrompt": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 120
+          },
+          "duration_sec": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 1200
+          },
+          "type": {
+            "$ref": "#/components/schemas/ResetPromptType"
+          }
+        },
+        "required": [
+          "label",
+          "duration_sec",
+          "type"
+        ]
+      },
+      "ResetPromptType": {
+        "type": "string",
+        "enum": [
+          "movement",
+          "outdoor_or_view",
+          "hydration_or_nutrition",
+          "breathing_or_rest"
+        ]
+      },
+      "BreakPlanRequest": {
+        "type": "object",
+        "properties": {
+          "cognitive_load": {
+            "$ref": "#/components/schemas/CognitiveLoad"
+          },
+          "actual_focus_sec": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 14400
+          },
+          "drain_rating": {
+            "$ref": "#/components/schemas/DrainRating"
+          },
+          "interruption_count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "time_of_day_local": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "proposed_break_sec": {
+            "type": "integer",
+            "minimum": 180,
+            "maximum": 1800
+          },
+          "keep_blocklist_active_on_break": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "cognitive_load",
+          "actual_focus_sec",
+          "interruption_count",
+          "proposed_break_sec"
+        ]
+      },
+      "ReportSummaryResponse": {
+        "type": "object",
+        "properties": {
+          "range": {
+            "type": "string",
+            "enum": [
+              "7d",
+              "30d",
+              "90d"
+            ]
+          },
+          "from_date": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-03"
+          },
+          "to_date": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-03"
+          },
+          "planned_focus_minutes": {
+            "type": "number",
+            "minimum": 0
+          },
+          "actual_focus_minutes": {
+            "type": "number",
+            "minimum": 0
+          },
+          "net_focus_minutes": {
+            "type": "number",
+            "minimum": 0
+          },
+          "windows_started": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "windows_completed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "windows_ended_early": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "completion_rate": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "early_exit_rate": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "interruptions_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "avg_interruption_sec": {
+            "type": "number",
+            "minimum": 0
+          },
+          "session_resume_rate": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "breaks_suggested": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "breaks_completed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "break_completion_rate": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "shield_attempts_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "category_counts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "hourly_heatmap": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "weekday_heatmap": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "load_energy_breakdown": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LoadEnergyDrainBucket"
+            }
+          },
+          "shield_comparison": {
+            "$ref": "#/components/schemas/ShieldComparison"
+          },
+          "daily_rollups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DailyFocusRollup"
+            }
+          }
+        },
+        "required": [
+          "range",
+          "from_date",
+          "to_date",
+          "planned_focus_minutes",
+          "actual_focus_minutes",
+          "net_focus_minutes",
+          "windows_started",
+          "windows_completed",
+          "windows_ended_early",
+          "completion_rate",
+          "early_exit_rate",
+          "interruptions_count",
+          "avg_interruption_sec",
+          "session_resume_rate",
+          "breaks_suggested",
+          "breaks_completed",
+          "break_completion_rate",
+          "shield_attempts_count",
+          "category_counts",
+          "hourly_heatmap",
+          "weekday_heatmap",
+          "load_energy_breakdown",
+          "shield_comparison",
+          "daily_rollups"
+        ]
+      },
+      "LoadEnergyDrainBucket": {
+        "type": "object",
+        "properties": {
+          "cognitive_load": {
+            "type": "string"
+          },
+          "energy_level": {
+            "type": "string"
+          },
+          "windows_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "completed_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "completion_rate": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "avg_focus_sec": {
+            "type": "number",
+            "minimum": 0
+          },
+          "drain_counts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "required": [
+          "cognitive_load",
+          "energy_level",
+          "windows_count",
+          "completed_count",
+          "completion_rate",
+          "avg_focus_sec",
+          "drain_counts"
+        ]
+      },
+      "ShieldComparison": {
+        "type": "object",
+        "properties": {
+          "shielded_windows": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "shielded_completion_rate": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "unshielded_windows": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unshielded_completion_rate": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "shielded_windows",
+          "shielded_completion_rate",
+          "unshielded_windows",
+          "unshielded_completion_rate"
+        ]
+      },
+      "DailyFocusRollup": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string"
+          },
+          "date_utc": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-03"
+          },
+          "planned_focus_sec": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "actual_focus_sec": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "net_focus_sec": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "windows_started": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "windows_completed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "windows_ended_early": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "interruptions_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "interruptions_total_sec": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "interruptions_resumed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "breaks_suggested": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "breaks_completed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "shield_attempts_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "hourly_interruptions": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "category_counts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-03T04:00:00.000Z"
+          }
+        },
+        "required": [
+          "user_id",
+          "date_utc",
+          "planned_focus_sec",
+          "actual_focus_sec",
+          "net_focus_sec",
+          "windows_started",
+          "windows_completed",
+          "windows_ended_early",
+          "interruptions_count",
+          "interruptions_total_sec",
+          "interruptions_resumed",
+          "breaks_suggested",
+          "breaks_completed",
+          "shield_attempts_count",
+          "hourly_interruptions",
+          "category_counts",
+          "updated_at"
+        ]
+      },
+      "ReportExportJsonResponse": {
+        "type": "object",
+        "properties": {
+          "from_date": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-03"
+          },
+          "to_date": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-03"
+          },
+          "exported_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-03T04:00:00.000Z"
+          },
+          "focus_windows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FocusWindow"
+            }
+          },
+          "interruption_logs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InterruptionLog"
+            }
+          },
+          "open_loops": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpenLoop"
+            }
+          },
+          "break_sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BreakSession"
+            }
+          },
+          "daily_rollups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DailyFocusRollup"
+            }
+          }
+        },
+        "required": [
+          "from_date",
+          "to_date",
+          "exported_at",
+          "focus_windows",
+          "interruption_logs",
+          "open_loops",
+          "break_sessions",
+          "daily_rollups"
+        ]
+      },
+      "CoachingSuggestionsListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CoachingSuggestion"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "CoachingDecisionResponse": {
+        "type": "object",
+        "properties": {
+          "suggestion": {
+            "$ref": "#/components/schemas/CoachingSuggestion"
+          },
+          "applied_rule": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AppBlockRule"
+              },
+              {
+                "nullable": true
+              }
+            ]
+          }
+        },
+        "required": [
+          "suggestion",
+          "applied_rule"
+        ]
+      },
+      "CoachingDecisionRequest": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "applied",
+              "dismissed"
+            ]
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      }
+    },
+    "parameters": {}
+  },
+  "paths": {
+    "/v1/health": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "responses": {
+          "200": {
+            "description": "Service health check",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/exchange": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthExchangeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Authenticated session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid OIDC token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/link": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthLinkRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Provider linked to authenticated user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthLinkResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized or invalid OIDC token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Provider identity already linked to a different account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/refresh": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthRefreshRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Rotated access and refresh tokens",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthRefreshResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid, expired, or reused refresh token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/logout": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthLogoutRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Refresh token revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthLogoutResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me": {
+      "get": {
+        "tags": [
+          "Profile"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authenticated user profile, rhythm preferences, and linked identities",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "User not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Profile"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cascading account deletion and R2 audio purge completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteMeResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "User not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/rhythm-profile": {
+      "patch": {
+        "tags": [
+          "Profile"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchRhythmProfileRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated user rhythm & privacy profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserRhythmProfile"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Profile not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sync/batch": {
+      "post": {
+        "tags": [
+          "Sync"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncBatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Idempotent batch sync summary and server deltas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncBatchResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid reference or payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Cross-user ownership violation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/block-rules": {
+      "get": {
+        "tags": [
+          "BlockRules"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Active and historical non-deleted app block rules",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockRulesListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "BlockRules"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlockRuleCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created app block rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppBlockRule"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/block-rules/{id}": {
+      "patch": {
+        "tags": [
+          "BlockRules"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlockRulePatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated app block rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppBlockRule"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Rule not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "BlockRules"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Soft-deleted app block rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "deleted": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "deleted",
+                    "id"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Rule not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/open-loops": {
+      "get": {
+        "tags": [
+          "OpenLoops"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/OpenLoopStatus"
+            },
+            "required": false,
+            "name": "status",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of user open loops extracted from interruption logs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenLoopsListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/open-loops/{id}": {
+      "patch": {
+        "tags": [
+          "OpenLoops"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenLoopPatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated open loop",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenLoop"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid scheduled_window_id reference",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Open loop not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/interruptions/{id}/audio": {
+      "put": {
+        "tags": [
+          "Interruptions"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "audio/mp4": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "audio/wav": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "audio/webm": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Audio uploaded to R2 for interruption log",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AudioUploadResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unsupported media type or empty audio body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Blocked by privacy_mode = on_device_only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Interruption log not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Audio exceeds maximum allowed size (2 MiB)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/interruptions/{id}/enrich": {
+      "post": {
+        "tags": [
+          "Interruptions"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnrichInterruptionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Parsed interruption summary, open loops, and re-entry brief",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnrichInterruptionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Transcript missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Blocked by privacy_mode = on_device_only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Interruption log not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/ai/propose-window": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposeWindowRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Proposed focus window objective, cognitive load, and duration split",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FocusWindowProposal"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Blocked by privacy_mode = on_device_only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/ai/break-plan": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BreakPlanRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Restorative non-screen break prompts and anti-scroll guidance",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestorativeBreakPlan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Blocked by privacy_mode = on_device_only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/reports/summary": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "7d",
+                "30d",
+                "90d"
+              ],
+              "default": "7d"
+            },
+            "required": false,
+            "name": "range",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Aggregated focus, interruption, shield, and break diagnostics",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportSummaryResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/reports/export": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "csv",
+                "json"
+              ],
+              "default": "json"
+            },
+            "required": false,
+            "name": "format",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-12-03"
+            },
+            "required": false,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-12-03"
+            },
+            "required": false,
+            "name": "to",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Structured JSON or CSV report export",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportExportJsonResponse"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/coaching/suggestions": {
+      "get": {
+        "tags": [
+          "Coaching"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Active and recent server-side coaching suggestions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachingSuggestionsListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/coaching/suggestions/{id}/decision": {
+      "post": {
+        "tags": [
+          "Coaching"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoachingDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Decision recorded and reversible suggestion action applied if selected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachingDecisionResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Suggestion not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
