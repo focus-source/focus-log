@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    name: API Check, OpenAPI & Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Cloudflare Worker types
+        run: pnpm run api:types
+
+      - name: Format, lint & type-aware check
+        run: pnpm run api:check
+
+      - name: TypeScript typecheck
+        run: pnpm run api:typecheck
+
+      - name: Verify OpenAPI 3.0.3 contract
+        run: |
+          pnpm run openapi:export
+          git diff --exit-code contracts/openapi.json
+
+      - name: Run API tests with coverage
+        run: pnpm exec vp -C apps/api test run
+
+      - name: Upload API coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-coverage
+          path: apps/api/coverage/lcov.info
+          if-no-files-found: warn
+          retention-days: 7
