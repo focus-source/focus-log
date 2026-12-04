@@ -1,0 +1,175 @@
+import 'package:flutter/foundation.dart';
+
+import 'package:focus_log/app/app_dependencies.dart';
+import 'package:focus_log/core/privacy/privacy_guard.dart';
+import 'package:focus_log/core/services/permission_service.dart';
+import 'package:focus_log/data/db/app_database.dart';
+
+class SettingsViewModel extends ChangeNotifier {
+  SettingsViewModel({required this.dependencies});
+
+  final AppDependencies dependencies;
+
+  LocalPrivacyMode _privacyMode = LocalPrivacyMode.onDevicePreferred;
+  LocalPrivacyMode get privacyMode => _privacyMode;
+
+  int _audioRetentionDays = 7;
+  int get audioRetentionDays => _audioRetentionDays;
+
+  bool _calendarEnabled = true;
+  bool get calendarEnabled => _calendarEnabled;
+
+  List<String> _linkedProviders = const <String>[];
+  List<String> get linkedProviders => _linkedProviders;
+
+  List<AppBlockRule> _blockRules = const <AppBlockRule>[];
+  List<AppBlockRule> get blockRules => _blockRules;
+
+  Map<AppPermission, AppPermissionStatus> _permissionStatuses =
+      const <AppPermission, AppPermissionStatus>{};
+  Map<AppPermission, AppPermissionStatus> get permissionStatuses =>
+      _permissionStatuses;
+
+  int _pendingOutboxCount = 0;
+  int get pendingOutboxCount => _pendingOutboxCount;
+
+  String? _lastSyncedAt;
+  String? get lastSyncedAt => _lastSyncedAt;
+
+  String? _statusMessage;
+  String? get statusMessage => _statusMessage;
+
+  bool _isLoading = true;
+  bool get isLoading => _isLoading;
+
+  Future<void> load() async {
+    _isLoading = true;
+    notifyListeners();
+    try {
+      final userId = dependencies.currentUserId;
+      final profile = await dependencies.profileRepository.getOrCreateProfile(
+        userId,
+      );
+      _privacyMode = LocalPrivacyMode.fromWire(profile.privacyMode);
+      _audioRetentionDays = profile.audioRetentionDays;
+      _calendarEnabled = await dependencies.profileRepository.isCalendarEnabled();
+      _linkedProviders = await dependencies.profileRepository.getLinkedProviders();
+      _blockRules = await dependencies.blockRuleRepository.listActiveRules(
+        userId,
+      );
+      _pendingOutboxCount =
+          await dependencies.profileRepository.getPendingOutboxCount();
+      _lastSyncedAt = await dependencies.syncEngine.getLastSyncedAt(userId);
+
+      final statuses = <AppPermission, AppPermissionStatus>{};
+      for (final perm in AppPermission.values) {
+        statuses[perm] = await dependencies.permissionService.status(perm);
+      }
+      _permissionStatuses = statuses;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> linkProvider(String provider) async {
+    _linkedProviders = await dependencies.profileRepository.linkProvider(
+      provider,
+    );
+    _statusMessage = 'Linked $provider identity to current account.';
+    notifyListeners();
+  }
+
+  Future<void> setPrivacyMode(LocalPrivacyMode mode) async {
+    await dependencies.profileRepository.updatePrivacyMode(
+      dependencies.currentUserId,
+      mode,
+    );
+    _privacyMode = mode;
+    _statusMessage = 'Privacy mode set to ${mode.wireValue}.';
+    notifyListeners();
+  }
+
+  Future<void> setAudioRetentionDays(int days) async {
+    final updated = await dependencies.profileRepository.updateAudioRetentionDays(
+      dependencies.currentUserId,
+      days,
+    );
+    _audioRetentionDays = updated.audioRetentionDays;
+    notifyListeners();
+  }
+
+  Future<void> setCalendarEnabled(bool enabled) async {
+    await dependencies.profileRepository.setCalendarEnabled(enabled);
+    _calendarEnabled = enabled;
+    notifyListeners();
+  }
+
+  Future<void> toggleKeepActiveOnBreak(AppBlockRule rule, bool value) async {
+    await dependencies.blockRuleRepository.upsertRule(
+      id: rule.id,
+      userId: rule.userId,
+      label: rule.label,
+      platform: rule.platform,
+      platformAppTokens: const <String>[],
+      mode: rule.mode,
+      startsAt: rule.startsAt,
+      endsAt: rule.endsAt,
+      keepActiveOnBreak: value,
+      shieldAttemptsCount: rule.shieldAttemptsCount,
+      active: rule.active,
+    );
+    await load();
+  }
+
+  Future<void> createScheduledInterval({
+    required String label,
+    required Duration duration,
+  }) async {
+    final start = DateTime.now().toUtc();
+    final end = start.add(duration);
+    await dependencies.blockRuleRepository.upsertRule(
+      userId: dependencies.currentUserId,
+      label: label,
+      platform: 'all',
+      platformAppTokens: const <String>['Instagram', 'X', 'YouTube'],
+      mode: 'scheduled_interval',
+      startsAt: start.toIso8601String(),
+      endsAt: end.toIso8601String(),
+      keepActiveOnBreak: false,
+    );
+    _statusMessage = 'Scheduled block "$label" active.';
+    await load();
+  }
+
+  Future<void> deleteRule(String ruleId) async {
+    await dependencies.blockRuleRepository.softDeleteRule(ruleId: ruleId);
+    await load();
+  }
+
+  Future<void> requestPermission(AppPermission permission) async {
+    await dependencies.permissionService.request(permission);
+    await load();
+  }
+
+  Future<void> openOsSettings() async {
+    await dependencies.permissionService.openSystemSettings();
+    _statusMessage = 'Opened OS permission settings.';
+    notifyListeners();
+  }
+
+  Future<void> syncNow() async {
+    final result = await dependencies.syncEngine.syncNow(
+      userId: dependencies.currentUserId,
+      privacyMode: _privacyMode,
+    );
+    _statusMessage = result.ok
+        ? 'Synced ${result.syncedEntities} record(s).'
+        : 'Sync queued offline: ${result.error}';
+    await load();
+  }
+
+  Future<void> deleteAccountAndData() async {
+    await dependencies.profileRepository.deleteAccountAndLocalData();
+  }
+}
