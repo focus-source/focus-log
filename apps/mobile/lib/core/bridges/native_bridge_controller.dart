@@ -152,9 +152,22 @@ class InMemoryAppShieldBridge implements AppShieldBridge {
 
   @override
   Future<void> applyShieldRules(List<ShieldRulePayload> rules) async {
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
     for (final rule in rules) {
-      activeRules[rule.ruleId] = rule;
+      final expired =
+          rule.endsAtEpochMs != null && rule.endsAtEpochMs! <= nowMs;
+      if (rule.packageTokens.isEmpty || expired) {
+        activeRules.remove(rule.ruleId);
+      } else {
+        activeRules[rule.ruleId] = rule;
+      }
     }
+  }
+
+  int recordAttempt(String ruleId) {
+    final next = (attemptsByRule[ruleId] ?? 0) + 1;
+    attemptsByRule[ruleId] = next;
+    return next;
   }
 
   @override
@@ -201,6 +214,17 @@ class PigeonVoiceCaptureService extends VoiceCaptureService
   final void Function(String windowId)? onLockScreenInterruptedEvent;
   final void Function(String packageName, String ruleId)?
   onShieldAttemptBlockedEvent;
+
+  final StreamController<String> _lockScreenInterruptionController =
+      StreamController<String>.broadcast();
+  Stream<String> get lockScreenInterruptions =>
+      _lockScreenInterruptionController.stream;
+
+  final StreamController<({String packageName, String ruleId})>
+  _shieldAttemptController =
+      StreamController<({String packageName, String ruleId})>.broadcast();
+  Stream<({String packageName, String ruleId})> get shieldAttemptBlocks =>
+      _shieldAttemptController.stream;
 
   VoiceCaptureStatus _status = VoiceCaptureStatus.idle;
   int _elapsedSec = 0;
@@ -322,11 +346,20 @@ class PigeonVoiceCaptureService extends VoiceCaptureService
 
   @override
   void onLockScreenInterrupted(String windowId) {
+    if (!_lockScreenInterruptionController.isClosed) {
+      _lockScreenInterruptionController.add(windowId);
+    }
     onLockScreenInterruptedEvent?.call(windowId);
   }
 
   @override
   void onShieldAttemptBlocked(String packageName, String ruleId) {
+    if (!_shieldAttemptController.isClosed) {
+      _shieldAttemptController.add((
+        packageName: packageName,
+        ruleId: ruleId,
+      ));
+    }
     onShieldAttemptBlockedEvent?.call(packageName, ruleId);
   }
 
@@ -334,6 +367,8 @@ class PigeonVoiceCaptureService extends VoiceCaptureService
   void dispose() {
     _elapsedTimer?.cancel();
     _elapsedTimer = null;
+    unawaited(_lockScreenInterruptionController.close());
+    unawaited(_shieldAttemptController.close());
     unawaited(_releaseSafely());
     super.dispose();
   }

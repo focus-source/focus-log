@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'package:focus_log/app/app_dependencies.dart';
+import 'package:focus_log/core/bridges/native_bridge_controller.dart';
 import 'package:focus_log/core/services/soundscape_service.dart';
 import 'package:focus_log/data/db/app_database.dart';
 import 'package:focus_log/features/active_session/active_session_view_model.dart';
@@ -25,6 +28,8 @@ class ActiveSessionScreen extends StatefulWidget {
 
 class _ActiveSessionScreenState extends State<ActiveSessionScreen> {
   late final ActiveSessionViewModel _vm;
+  StreamSubscription<String>? _lockScreenSub;
+  bool _interruptionSheetOpen = false;
 
   @override
   void initState() {
@@ -34,10 +39,25 @@ class _ActiveSessionScreenState extends State<ActiveSessionScreen> {
       window: widget.window,
       keepBlocklistOnBreak: widget.keepBlocklistOnBreak,
     )..startTimer();
+
+    final voiceService = widget.dependencies.voiceCaptureService;
+    if (voiceService is PigeonVoiceCaptureService) {
+      _lockScreenSub = voiceService.lockScreenInterruptions.listen((
+        String windowId,
+      ) {
+        if (!mounted || _interruptionSheetOpen) {
+          return;
+        }
+        if (windowId.isEmpty || windowId == widget.window.id) {
+          unawaited(_handleInterrupted());
+        }
+      });
+    }
   }
 
   @override
   void dispose() {
+    unawaited(_lockScreenSub?.cancel());
     _vm.dispose();
     super.dispose();
   }
@@ -94,20 +114,29 @@ class _ActiveSessionScreenState extends State<ActiveSessionScreen> {
   }
 
   Future<void> _handleInterrupted() async {
+    if (_interruptionSheetOpen) {
+      return;
+    }
+    _interruptionSheetOpen = true;
     _vm.pauseForInterruption();
-    final outcome = await showModalBottomSheet<InterruptionOutcome>(
-      context: context,
-      isScrollControlled: true,
-      isDismissible: false,
-      enableDrag: false,
-      builder: (BuildContext sheetContext) {
-        return InterruptionSheet(
-          dependencies: widget.dependencies,
-          window: widget.window,
-          remainingFocusSec: _vm.remainingSec,
-        );
-      },
-    );
+    InterruptionOutcome? outcome;
+    try {
+      outcome = await showModalBottomSheet<InterruptionOutcome>(
+        context: context,
+        isScrollControlled: true,
+        isDismissible: false,
+        enableDrag: false,
+        builder: (BuildContext sheetContext) {
+          return InterruptionSheet(
+            dependencies: widget.dependencies,
+            window: widget.window,
+            remainingFocusSec: _vm.remainingSec,
+          );
+        },
+      );
+    } finally {
+      _interruptionSheetOpen = false;
+    }
 
     if (!mounted) {
       return;
@@ -124,7 +153,7 @@ class _ActiveSessionScreenState extends State<ActiveSessionScreen> {
             dependencies: widget.dependencies,
             window: finished,
             interruptionCount: _vm.interruptionCount + 1,
-            keepBlocklistOnBreak: widget.keepBlocklistOnBreak,
+            keepBlocklistOnBreak: false,
           ),
         ),
       );

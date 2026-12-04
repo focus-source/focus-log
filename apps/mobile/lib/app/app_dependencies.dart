@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:focus_log_api/focus_log_api.dart' as api;
 
@@ -39,8 +41,13 @@ class AppDependencies {
     this.currentUserId = 'usr_local',
   });
 
+  static const String defaultApiBaseUrl = String.fromEnvironment(
+    'FOCUS_LOG_API_URL',
+    defaultValue: 'https://api.focuslog.app',
+  );
+
   factory AppDependencies.production({
-    String baseUrl = 'https://api.focuslog.app',
+    String baseUrl = defaultApiBaseUrl,
   }) {
     final db = AppDatabase.defaults();
     final tokenStore = SecureTokenStore();
@@ -70,9 +77,12 @@ class AppDependencies {
     final permissionService = PigeonPermissionService(
       shieldBridge: shieldBridge,
     );
-    final voiceCaptureService = PigeonVoiceCaptureService()
-      ..attachCallbacks();
     final blockRuleRepo = BlockRuleRepository(db: db);
+    final voiceCaptureService = PigeonVoiceCaptureService(
+      onShieldAttemptBlockedEvent: (String _, String ruleId) {
+        unawaited(blockRuleRepo.incrementShieldAttempts(ruleId: ruleId));
+      },
+    )..attachCallbacks();
 
     return AppDependencies(
       db: db,

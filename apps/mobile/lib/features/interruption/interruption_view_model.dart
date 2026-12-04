@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'package:focus_log/app/app_dependencies.dart';
+import 'package:focus_log/core/bridges/native_bridge_controller.dart';
+import 'package:focus_log/core/services/voice_capture_service.dart';
 import 'package:focus_log/data/db/app_database.dart';
 import 'package:focus_log/data/repositories/interruption_repository.dart';
 
@@ -40,6 +42,18 @@ class InterruptionViewModel extends ChangeNotifier {
   RecordedInterruptionResult? get recorded => _recorded;
 
   String? _localAudioPath;
+  bool _isFinalizing = false;
+  bool _captureStarted = false;
+  bool _listeningToVoiceService = false;
+
+  void _handleVoiceServiceChanged() {
+    if (_captureStarted &&
+        _stage == InterruptionStage.capturing &&
+        !_isFinalizing &&
+        dependencies.voiceCaptureService.status == VoiceCaptureStatus.stopped) {
+      unawaited(finishCaptureAndParse());
+    }
+  }
 
   Future<void> beginCapture() async {
     _interruptionTimer?.cancel();
@@ -48,13 +62,26 @@ class InterruptionViewModel extends ChangeNotifier {
       notifyListeners();
     });
 
+    _captureStarted = false;
     final started = await dependencies.voiceCaptureService.startCapture(
       maxDurationSec: 15,
     );
     if (!started) {
       _stage = InterruptionStage.micDeniedFallback;
     } else {
+      _captureStarted = true;
       _stage = InterruptionStage.capturing;
+      if (!_listeningToVoiceService) {
+        dependencies.voiceCaptureService.addListener(
+          _handleVoiceServiceChanged,
+        );
+        _listeningToVoiceService = true;
+      }
+      if (dependencies.voiceCaptureService.status ==
+              VoiceCaptureStatus.stopped &&
+          !_isFinalizing) {
+        unawaited(finishCaptureAndParse());
+      }
     }
     notifyListeners();
   }
@@ -74,32 +101,55 @@ class InterruptionViewModel extends ChangeNotifier {
   }
 
   Future<void> finishCaptureAndParse({String? overrideTranscript}) async {
-    _localAudioPath = await dependencies.voiceCaptureService.stopCapture();
-    final effectiveTranscript =
-        (overrideTranscript ?? _transcriptInput).trim();
+    if (_isFinalizing || _stage == InterruptionStage.parsedBrief) {
+      return;
+    }
+    _isFinalizing = true;
+    try {
+      _localAudioPath = await dependencies.voiceCaptureService.stopCapture();
+      final effectiveTranscript =
+          (overrideTranscript ?? _transcriptInput).trim();
+      final voiceService = dependencies.voiceCaptureService;
+      final captureResult = voiceService is PigeonVoiceCaptureService
+          ? voiceService.lastCaptureResult
+          : null;
+      final effectiveAudioBytes = _stage == InterruptionStage.capturing
+          ? (captureResult?.bytesWritten ?? 1024)
+          : 0;
+      final effectiveMimeType = captureResult?.mimeType ?? 'audio/mp4';
 
-    _recorded = await dependencies.interruptionRepository.recordInterruption(
-      userId: dependencies.currentUserId,
-      focusWindowId: window.id,
-      taskTitle: window.taskTitle,
-      sessionObjective: window.aiSuggestedObjective,
-      transcript: effectiveTranscript.isEmpty ? null : effectiveTranscript,
-      manualCategory: effectiveTranscript.isEmpty ? _selectedCategory : null,
-      durationSec: _interruptionElapsedSec,
-      remainingFocusSec: remainingFocusSec,
-      resumedSession: false,
-      localAudioPath:
-          _stage == InterruptionStage.capturing ? _localAudioPath : null,
-      audioBytes: _stage == InterruptionStage.capturing ? 1024 : 0,
-    );
+      _recorded = await dependencies.interruptionRepository.recordInterruption(
+        userId: dependencies.currentUserId,
+        focusWindowId: window.id,
+        taskTitle: window.taskTitle,
+        sessionObjective: window.aiSuggestedObjective,
+        transcript: effectiveTranscript.isEmpty ? null : effectiveTranscript,
+        manualCategory: effectiveTranscript.isEmpty ? _selectedCategory : null,
+        durationSec: _interruptionElapsedSec,
+        remainingFocusSec: remainingFocusSec,
+        resumedSession: false,
+        localAudioPath:
+            _stage == InterruptionStage.capturing ? _localAudioPath : null,
+        audioMimeType: effectiveMimeType,
+        audioBytes: effectiveAudioBytes,
+      );
 
-    _selectedCategory = _recorded!.interruptionLog.aiCategory ?? 'other';
-    _stage = InterruptionStage.parsedBrief;
-    notifyListeners();
+      _selectedCategory = _recorded!.interruptionLog.aiCategory ?? 'other';
+      _stage = InterruptionStage.parsedBrief;
+      notifyListeners();
+    } finally {
+      _isFinalizing = false;
+    }
   }
 
   @override
   void dispose() {
+    if (_listeningToVoiceService) {
+      dependencies.voiceCaptureService.removeListener(
+        _handleVoiceServiceChanged,
+      );
+      _listeningToVoiceService = false;
+    }
     _interruptionTimer?.cancel();
     _interruptionTimer = null;
     dependencies.voiceCaptureService.stopCapture();

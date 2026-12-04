@@ -7,6 +7,8 @@
     "api:check": "vp check",
     "api:test": "pnpm --filter @focus-log/api test",
     "api:dev": "pnpm --filter @focus-log/api dev",
+    "api:build:staging": "pnpm --filter @focus-log/api build:staging",
+    "api:deploy:staging:dry-run": "pnpm --filter @focus-log/api deploy:staging:dry-run",
     "openapi:export": "pnpm --filter @focus-log/api openapi:export"
   },
   "devDependencies": {

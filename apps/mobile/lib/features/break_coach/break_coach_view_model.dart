@@ -112,6 +112,9 @@ class BreakCoachViewModel extends ChangeNotifier {
   Future<void> finishBreak({required bool completed}) async {
     _timer?.cancel();
     _timer = null;
+    await dependencies.appShieldBridge.clearFocusWindowShields(
+      keepBreakShields: false,
+    );
     await dependencies.liveTimerBridge.endTimer();
     if (_breakSession != null) {
       await dependencies.breakSessionRepository.completeBreakSession(
