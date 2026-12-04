@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'package:focus_log/app/app_dependencies.dart';
+import 'package:focus_log/core/bridges/native_bridges.g.dart';
 import 'package:focus_log/core/heuristics/local_heuristics.dart';
 import 'package:focus_log/data/db/app_database.dart';
 
@@ -51,6 +52,21 @@ class BreakCoachViewModel extends ChangeNotifier {
     _plan = loadedPlan;
     _remainingSec = loadedPlan.breakSec;
 
+    await dependencies.appShieldBridge.clearFocusWindowShields(
+      keepBreakShields: keepBlocklistOnBreak,
+    );
+    await dependencies.liveTimerBridge.startOrUpdateTimer(
+      LiveTimerState(
+        windowId: window.id,
+        objective: 'Restorative Break',
+        cognitiveLoadLabel: 'Recovery',
+        remainingSec: _remainingSec,
+        isPaused: false,
+        shieldsActive: keepBlocklistOnBreak,
+        isBreak: true,
+      ),
+    );
+
     _breakSession = await dependencies.breakSessionRepository.startBreakSession(
       userId: dependencies.currentUserId,
       focusWindowId: window.id,
@@ -96,6 +112,7 @@ class BreakCoachViewModel extends ChangeNotifier {
   Future<void> finishBreak({required bool completed}) async {
     _timer?.cancel();
     _timer = null;
+    await dependencies.liveTimerBridge.endTimer();
     if (_breakSession != null) {
       await dependencies.breakSessionRepository.completeBreakSession(
         breakId: _breakSession!.id,

@@ -1,0 +1,3 @@
+<resources>
+    <string name="focus_shield_accessibility_description">Optional Focus Log app shielding detects distracting apps only during active focus windows or scheduled intervals you enable.</string>
+</resources>

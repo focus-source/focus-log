@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:focus_log/app/app_dependencies.dart';
+import 'package:focus_log/core/bridges/native_bridges.g.dart';
 import 'package:focus_log/core/heuristics/local_heuristics.dart';
 import 'package:focus_log/core/privacy/privacy_guard.dart';
 import 'package:focus_log/data/db/app_database.dart';
@@ -204,16 +205,27 @@ class FocusSetupViewModel extends ChangeNotifier {
   Future<void> blockSocial90m() async {
     final start = DateTime.now().toUtc();
     final end = start.add(const Duration(minutes: 90));
-    await dependencies.blockRuleRepository.upsertRule(
+    const tokens = <String>['Instagram', 'X', 'YouTube'];
+    final rule = await dependencies.blockRuleRepository.upsertRule(
       userId: dependencies.currentUserId,
       label: 'Block Social (90m)',
       platform: 'all',
-      platformAppTokens: const <String>['Instagram', 'X', 'YouTube'],
+      platformAppTokens: tokens,
       mode: 'scheduled_interval',
       startsAt: start.toIso8601String(),
       endsAt: end.toIso8601String(),
       keepActiveOnBreak: false,
     );
+    await dependencies.appShieldBridge.applyShieldRules(<ShieldRulePayload>[
+      ShieldRulePayload(
+        ruleId: rule.id,
+        label: rule.label,
+        packageTokens: tokens,
+        mode: rule.mode,
+        keepActiveOnBreak: rule.keepActiveOnBreak,
+        endsAtEpochMs: end.millisecondsSinceEpoch,
+      ),
+    ]);
     _blocklistEnabled = true;
     await loadSummary();
   }
