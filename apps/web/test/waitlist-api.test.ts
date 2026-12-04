@@ -164,7 +164,7 @@ describe('Waitlist API Validation, D1 Persistence, Anti-Abuse & Flagship Gating'
             formStartedAt: startedAt,
           }),
         },
-        { ...env, WAITLIST_FLAG_OVERRIDE: 'true' },
+        { ...env, WAITLIST_FLAG_OVERRIDE: 'true', WAITLIST_RATE_LIMIT_MAX: '5' },
       );
       expect(okRes.status).toBe(201);
     }
@@ -183,7 +183,7 @@ describe('Waitlist API Validation, D1 Persistence, Anti-Abuse & Flagship Gating'
           formStartedAt: startedAt,
         }),
       },
-      { ...env, WAITLIST_FLAG_OVERRIDE: 'true' },
+      { ...env, WAITLIST_FLAG_OVERRIDE: 'true', WAITLIST_RATE_LIMIT_MAX: '5' },
     );
     expect(limitedRes.status).toBe(429);
     const limitedBody = (await limitedRes.json()) as { error: { code: string } };

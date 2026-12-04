@@ -36,6 +36,7 @@ export default defineConfig(({ mode }) => {
         WAITLIST_FLAG_OVERRIDE: bindings.text(''),
         WAITLIST_WEBHOOK_URL: bindings.text(''),
         RATE_LIMIT_SALT: bindings.text('focus-log-waitlist-rate-salt'),
+        WAITLIST_RATE_LIMIT_MAX: bindings.text(isProduction ? '15' : isStaging ? '30' : '100'),
       },
       observability: {
         enabled: true,

@@ -64,7 +64,7 @@ export function toDisplayedWaitlistCount(actualCount: number): number {
 
 const REFERRAL_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
-const RATE_LIMIT_MAX_ATTEMPTS = 5;
+const RATE_LIMIT_MAX_ATTEMPTS = 15;
 const MIN_FORM_DWELL_MS = 600;
 
 export function generateReferralCode(): string {
@@ -138,6 +138,7 @@ export async function submitWaitlistSignup(params: {
   input: WaitlistSubmitInput;
   clientIp: string;
   rateLimitSalt: string;
+  maxRateLimitAttempts?: number;
   nowMs?: number;
   minFormDwellMs?: number;
   webhookUrl?: string;
@@ -146,6 +147,7 @@ export async function submitWaitlistSignup(params: {
   await ensureWaitlistSchema(params.db);
   const nowMs = params.nowMs ?? Date.now();
   const minDwellMs = params.minFormDwellMs ?? MIN_FORM_DWELL_MS;
+  const maxAttempts = params.maxRateLimitAttempts ?? RATE_LIMIT_MAX_ATTEMPTS;
 
   if (params.input.companyWebsite && params.input.companyWebsite.trim().length > 0) {
     logInfo('waitlist_honeypot_triggered', { platform: params.input.platform });
@@ -183,7 +185,7 @@ export async function submitWaitlistSignup(params: {
     .first<{ attempts: number | string }>();
 
   const attempts = Number(recentRow?.attempts ?? 0);
-  if (attempts >= RATE_LIMIT_MAX_ATTEMPTS) {
+  if (maxAttempts > 0 && attempts >= maxAttempts) {
     return {
       kind: 'rate_limited',
       retryAfterSec: 900,

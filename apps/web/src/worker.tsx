@@ -208,11 +208,17 @@ export function createWebApp(): Hono<{ Bindings: Env }> {
       waitUntil = undefined;
     }
 
+    const rawRateMax: string | undefined = c.env.WAITLIST_RATE_LIMIT_MAX;
+    const parsedRateMax = Number.parseInt(rawRateMax ?? '', 10);
+    const maxRateLimitAttempts =
+      Number.isFinite(parsedRateMax) && parsedRateMax > 0 ? parsedRateMax : undefined;
+
     const outcome = await submitWaitlistSignup({
       db: c.env.WAITLIST_DB,
       input: parsed.data,
       clientIp,
       rateLimitSalt: c.env.RATE_LIMIT_SALT ?? 'focus-log-waitlist-rate-salt',
+      maxRateLimitAttempts,
       webhookUrl: c.env.WAITLIST_WEBHOOK_URL,
       waitUntil,
     });
