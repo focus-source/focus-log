@@ -85,6 +85,60 @@ class BlockRuleRepository {
     });
   }
 
+  Future<AppBlockRule?> incrementShieldAttempts({
+    required String ruleId,
+    DateTime? now,
+  }) async {
+    final nowIso = (now ?? DateTime.now()).toUtc().toIso8601String();
+
+    return db.transaction(() async {
+      final existing = await (db.select(db.appBlockRules)
+            ..where((t) => t.id.equals(ruleId) & t.deletedAt.isNull()))
+          .getSingleOrNull();
+      if (existing == null) {
+        return null;
+      }
+
+      final nextCount = existing.shieldAttemptsCount + 1;
+      await (db.update(db.appBlockRules)..where((t) => t.id.equals(ruleId)))
+          .write(
+            AppBlockRulesCompanion(
+              shieldAttemptsCount: Value(nextCount),
+              updatedAt: Value(nowIso),
+            ),
+          );
+
+      final tokens =
+          (jsonDecode(existing.platformAppTokensJson) as List<Object?>)
+              .whereType<String>()
+              .toList();
+
+      await db.enqueueOutbox(
+        entityType: SyncEngine.entityAppBlockRule,
+        entityId: existing.id,
+        clientUpdatedAt: nowIso,
+        nowIso: nowIso,
+        payload: <String, Object?>{
+          'id': existing.id,
+          'label': existing.label,
+          'platform': existing.platform,
+          'platform_app_tokens': tokens,
+          'mode': existing.mode,
+          'starts_at': existing.startsAt,
+          'ends_at': existing.endsAt,
+          'keep_active_on_break': existing.keepActiveOnBreak,
+          'shield_attempts_count': nextCount,
+          'active': existing.active,
+          'created_at': existing.createdAt,
+          'updated_at': nowIso,
+        },
+      );
+
+      return (db.select(db.appBlockRules)..where((t) => t.id.equals(ruleId)))
+          .getSingle();
+    });
+  }
+
   Future<void> softDeleteRule({
     required String ruleId,
     DateTime? now,

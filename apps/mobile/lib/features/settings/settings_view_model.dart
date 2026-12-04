@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 
 import 'package:focus_log/app/app_dependencies.dart';
+import 'package:focus_log/core/bridges/native_bridges.g.dart';
 import 'package:focus_log/core/privacy/privacy_guard.dart';
 import 'package:focus_log/core/services/permission_service.dart';
 import 'package:focus_log/data/db/app_database.dart';
@@ -106,12 +109,16 @@ class SettingsViewModel extends ChangeNotifier {
   }
 
   Future<void> toggleKeepActiveOnBreak(AppBlockRule rule, bool value) async {
-    await dependencies.blockRuleRepository.upsertRule(
+    final decodedTokens =
+        (jsonDecode(rule.platformAppTokensJson) as List<Object?>)
+            .whereType<String>()
+            .toList();
+    final updated = await dependencies.blockRuleRepository.upsertRule(
       id: rule.id,
       userId: rule.userId,
       label: rule.label,
       platform: rule.platform,
-      platformAppTokens: const <String>[],
+      platformAppTokens: decodedTokens,
       mode: rule.mode,
       startsAt: rule.startsAt,
       endsAt: rule.endsAt,
@@ -119,6 +126,20 @@ class SettingsViewModel extends ChangeNotifier {
       shieldAttemptsCount: rule.shieldAttemptsCount,
       active: rule.active,
     );
+    if (updated.active) {
+      await dependencies.appShieldBridge.applyShieldRules(<ShieldRulePayload>[
+        ShieldRulePayload(
+          ruleId: updated.id,
+          label: updated.label,
+          packageTokens: decodedTokens,
+          mode: updated.mode,
+          keepActiveOnBreak: updated.keepActiveOnBreak,
+          endsAtEpochMs: updated.endsAt == null
+              ? null
+              : DateTime.tryParse(updated.endsAt!)?.millisecondsSinceEpoch,
+        ),
+      ]);
+    }
     await load();
   }
 
@@ -128,22 +149,43 @@ class SettingsViewModel extends ChangeNotifier {
   }) async {
     final start = DateTime.now().toUtc();
     final end = start.add(duration);
-    await dependencies.blockRuleRepository.upsertRule(
+    const tokens = <String>['Instagram', 'X', 'YouTube'];
+    final created = await dependencies.blockRuleRepository.upsertRule(
       userId: dependencies.currentUserId,
       label: label,
       platform: 'all',
-      platformAppTokens: const <String>['Instagram', 'X', 'YouTube'],
+      platformAppTokens: tokens,
       mode: 'scheduled_interval',
       startsAt: start.toIso8601String(),
       endsAt: end.toIso8601String(),
       keepActiveOnBreak: false,
     );
+    await dependencies.appShieldBridge.applyShieldRules(<ShieldRulePayload>[
+      ShieldRulePayload(
+        ruleId: created.id,
+        label: created.label,
+        packageTokens: tokens,
+        mode: created.mode,
+        keepActiveOnBreak: created.keepActiveOnBreak,
+        endsAtEpochMs: end.millisecondsSinceEpoch,
+      ),
+    ]);
     _statusMessage = 'Scheduled block "$label" active.';
     await load();
   }
 
   Future<void> deleteRule(String ruleId) async {
     await dependencies.blockRuleRepository.softDeleteRule(ruleId: ruleId);
+    await dependencies.appShieldBridge.applyShieldRules(<ShieldRulePayload>[
+      ShieldRulePayload(
+        ruleId: ruleId,
+        label: '',
+        packageTokens: const <String>[],
+        mode: 'scheduled_interval',
+        keepActiveOnBreak: false,
+        endsAtEpochMs: 0,
+      ),
+    ]);
     await load();
   }
 

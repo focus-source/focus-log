@@ -146,6 +146,11 @@ class ActiveSessionViewModel extends ChangeNotifier {
     _timer = null;
     await dependencies.soundscapeService.stop();
     await dependencies.liveTimerBridge.endTimer();
+    if (status == 'ended_early') {
+      await dependencies.appShieldBridge.clearFocusWindowShields(
+        keepBreakShields: false,
+      );
+    }
     final actual = _elapsedFocusSec > 0
         ? _elapsedFocusSec
         : (window.suggestedFocusSec - _remainingSec).clamp(
