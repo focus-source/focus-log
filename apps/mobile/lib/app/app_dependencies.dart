@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:focus_log_api/focus_log_api.dart' as api;
 
 import 'package:focus_log/core/auth/token_store.dart';
+import 'package:focus_log/core/bridges/native_bridge_controller.dart';
 import 'package:focus_log/core/network/auth_interceptor.dart';
 import 'package:focus_log/core/services/calendar_service.dart';
 import 'package:focus_log/core/services/permission_service.dart';
@@ -25,6 +26,8 @@ class AppDependencies {
     required this.calendarService,
     required this.soundscapeService,
     required this.voiceCaptureService,
+    required this.liveTimerBridge,
+    required this.appShieldBridge,
     required this.syncEngine,
     required this.focusWindowRepository,
     required this.interruptionRepository,
@@ -63,7 +66,12 @@ class AppDependencies {
       ),
     );
 
-    final permissionService = InMemoryPermissionService();
+    final shieldBridge = PigeonAppShieldBridge();
+    final permissionService = PigeonPermissionService(
+      shieldBridge: shieldBridge,
+    );
+    final voiceCaptureService = PigeonVoiceCaptureService()
+      ..attachCallbacks();
     final blockRuleRepo = BlockRuleRepository(db: db);
 
     return AppDependencies(
@@ -72,9 +80,9 @@ class AppDependencies {
       permissionService: permissionService,
       calendarService: InMemoryCalendarService(),
       soundscapeService: LocalSoundscapeService(),
-      voiceCaptureService: SimulatedVoiceCaptureService(
-        permissionService: permissionService,
-      ),
+      voiceCaptureService: voiceCaptureService,
+      liveTimerBridge: PigeonLiveTimerBridge(),
+      appShieldBridge: shieldBridge,
       syncEngine: SyncEngine(
         db: db,
         transport: ApiSyncTransport(apiClient),
@@ -105,6 +113,8 @@ class AppDependencies {
     CalendarService? calendarService,
     SoundscapeService? soundscapeService,
     VoiceCaptureService? voiceCaptureService,
+    LiveTimerBridge? liveTimerBridge,
+    AppShieldBridge? appShieldBridge,
     SyncTransport? syncTransport,
     CloudProposeWindowCallback? cloudProposeWindow,
     CloudBreakPlanCallback? cloudBreakPlan,
@@ -127,6 +137,8 @@ class AppDependencies {
       calendarService: resolvedCalendar,
       soundscapeService: resolvedSoundscape,
       voiceCaptureService: resolvedVoice,
+      liveTimerBridge: liveTimerBridge ?? InMemoryLiveTimerBridge(),
+      appShieldBridge: appShieldBridge ?? InMemoryAppShieldBridge(),
       syncEngine: SyncEngine(
         db: db,
         transport: syncTransport ?? _OfflineStubSyncTransport(),
@@ -160,6 +172,8 @@ class AppDependencies {
   final CalendarService calendarService;
   final SoundscapeService soundscapeService;
   final VoiceCaptureService voiceCaptureService;
+  final LiveTimerBridge liveTimerBridge;
+  final AppShieldBridge appShieldBridge;
   final SyncEngine syncEngine;
   final FocusWindowRepository focusWindowRepository;
   final InterruptionRepository interruptionRepository;

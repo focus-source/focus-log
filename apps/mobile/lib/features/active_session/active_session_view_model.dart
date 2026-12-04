@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
 import 'package:focus_log/app/app_dependencies.dart';
+import 'package:focus_log/core/bridges/native_bridge_controller.dart';
+import 'package:focus_log/core/bridges/native_bridges.g.dart';
 import 'package:focus_log/core/services/soundscape_service.dart';
 import 'package:focus_log/data/db/app_database.dart';
 
@@ -42,6 +45,8 @@ class ActiveSessionViewModel extends ChangeNotifier {
   void startTimer() {
     _timer?.cancel();
     _isPaused = false;
+    unawaited(_syncNativeFocusSetup());
+    _syncLiveTimer();
     _timer = Timer.periodic(const Duration(seconds: 1), (Timer t) {
       if (_isPaused) {
         return;
@@ -49,6 +54,9 @@ class ActiveSessionViewModel extends ChangeNotifier {
       if (_remainingSec > 0) {
         _remainingSec -= 1;
         _elapsedFocusSec += 1;
+        if (_remainingSec % 5 == 0 || _remainingSec == 0) {
+          _syncLiveTimer();
+        }
         notifyListeners();
       } else {
         t.cancel();
@@ -57,8 +65,65 @@ class ActiveSessionViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> _syncNativeFocusSetup() async {
+    final voiceService = dependencies.voiceCaptureService;
+    if (voiceService is PigeonVoiceCaptureService) {
+      await voiceService.prewarm();
+    }
+
+    if (window.blocklistEnabled) {
+      final allRules = await dependencies.blockRuleRepository.listActiveRules(
+        dependencies.currentUserId,
+      );
+      final selectedIds =
+          (jsonDecode(window.selectedAppRuleIdsJson) as List<Object?>)
+              .whereType<String>()
+              .toSet();
+      final payloads = allRules
+          .where(
+            (AppBlockRule r) =>
+                selectedIds.isEmpty || selectedIds.contains(r.id),
+          )
+          .map(
+            (AppBlockRule r) => ShieldRulePayload(
+              ruleId: r.id,
+              label: r.label,
+              packageTokens: (jsonDecode(r.platformAppTokensJson) as List<Object?>)
+                  .whereType<String>()
+                  .toList(),
+              mode: r.mode,
+              keepActiveOnBreak: keepBlocklistOnBreak || r.keepActiveOnBreak,
+              endsAtEpochMs: r.endsAt == null
+                  ? null
+                  : DateTime.tryParse(r.endsAt!)?.millisecondsSinceEpoch,
+            ),
+          )
+          .toList();
+      if (payloads.isNotEmpty) {
+        await dependencies.appShieldBridge.applyShieldRules(payloads);
+      }
+    }
+  }
+
+  void _syncLiveTimer() {
+    unawaited(
+      dependencies.liveTimerBridge.startOrUpdateTimer(
+        LiveTimerState(
+          windowId: window.id,
+          objective: window.aiSuggestedObjective ?? window.taskTitle,
+          cognitiveLoadLabel: loadBadge,
+          remainingSec: _remainingSec,
+          isPaused: _isPaused,
+          shieldsActive: window.blocklistEnabled,
+          isBreak: false,
+        ),
+      ),
+    );
+  }
+
   void pauseForInterruption() {
     _isPaused = true;
+    _syncLiveTimer();
     notifyListeners();
   }
 
@@ -67,6 +132,7 @@ class ActiveSessionViewModel extends ChangeNotifier {
       _interruptionCount += 1;
     }
     _isPaused = false;
+    _syncLiveTimer();
     notifyListeners();
   }
 
@@ -79,6 +145,7 @@ class ActiveSessionViewModel extends ChangeNotifier {
     _timer?.cancel();
     _timer = null;
     await dependencies.soundscapeService.stop();
+    await dependencies.liveTimerBridge.endTimer();
     final actual = _elapsedFocusSec > 0
         ? _elapsedFocusSec
         : (window.suggestedFocusSec - _remainingSec).clamp(

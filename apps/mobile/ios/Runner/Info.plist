@@ -26,6 +26,12 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Focus Log records brief voice interruption notes in under 300 ms so you can offload follow-ups without breaking flow.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Optional: Focus Log checks upcoming events to show non-blocking conflict warnings when sizing a focus window.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
