@@ -6,9 +6,9 @@ describe('SSR Landing Page, SEO Metadata & Flagship UI Gating', () => {
   it('renders semantic HTML5, SEO/OG/Twitter tags, JSON-LD, and waitlist form when Flagship waitlist_enabled is true', async () => {
     const app = createWebApp();
     const res = await app.request(
-      'https://focuslog.app/',
+      'https://focus-log.com/',
       {},
-      { ...env, SITE_URL: 'https://focuslog.app', WAITLIST_FLAG_OVERRIDE: 'true' },
+      { ...env, SITE_URL: 'https://focus-log.com', WAITLIST_FLAG_OVERRIDE: 'true' },
     );
 
     expect(res.status).toBe(200);
@@ -23,7 +23,7 @@ describe('SSR Landing Page, SEO Metadata & Flagship UI Gating', () => {
     expect(html).toContain('<footer');
 
     expect(html).toContain('<title>Focus Log — Adaptive Deep Work');
-    expect(html).toContain('<link rel="canonical" href="https://focuslog.app/" />');
+    expect(html).toContain('<link rel="canonical" href="https://focus-log.com/" />');
     expect(html).toContain('property="og:title"');
     expect(html).toContain('name="twitter:card" content="summary_large_image"');
     expect(html).toContain('application/ld+json');
@@ -41,9 +41,9 @@ describe('SSR Landing Page, SEO Metadata & Flagship UI Gating', () => {
   it('hides waitlist forms and shows paused cohort state when Flagship waitlist_enabled is false', async () => {
     const app = createWebApp();
     const res = await app.request(
-      'https://focuslog.app/',
+      'https://focus-log.com/',
       {},
-      { ...env, SITE_URL: 'https://focuslog.app', WAITLIST_FLAG_OVERRIDE: 'false' },
+      { ...env, SITE_URL: 'https://focus-log.com', WAITLIST_FLAG_OVERRIDE: 'false' },
     );
 
     expect(res.status).toBe(200);
@@ -58,39 +58,39 @@ describe('SSR Landing Page, SEO Metadata & Flagship UI Gating', () => {
     const app = createWebApp();
 
     const privacyRes = await app.request(
-      'https://focuslog.app/privacy',
+      'https://focus-log.com/privacy',
       {},
-      { ...env, SITE_URL: 'https://focuslog.app' },
+      { ...env, SITE_URL: 'https://focus-log.com' },
     );
     expect(privacyRes.status).toBe(200);
     expect(await privacyRes.text()).toContain('On-Device Only');
 
     const termsRes = await app.request(
-      'https://focuslog.app/terms',
+      'https://focus-log.com/terms',
       {},
-      { ...env, SITE_URL: 'https://focuslog.app' },
+      { ...env, SITE_URL: 'https://focus-log.com' },
     );
     expect(termsRes.status).toBe(200);
     expect(await termsRes.text()).toContain('Early Access');
 
     const robotsRes = await app.request(
-      'https://focuslog.app/robots.txt',
+      'https://focus-log.com/robots.txt',
       {},
-      { ...env, SITE_URL: 'https://focuslog.app' },
+      { ...env, SITE_URL: 'https://focus-log.com' },
     );
     expect(robotsRes.status).toBe(200);
-    expect(await robotsRes.text()).toContain('Sitemap: https://focuslog.app/sitemap.xml');
+    expect(await robotsRes.text()).toContain('Sitemap: https://focus-log.com/sitemap.xml');
 
     const sitemapRes = await app.request(
-      'https://focuslog.app/sitemap.xml',
+      'https://focus-log.com/sitemap.xml',
       {},
-      { ...env, SITE_URL: 'https://focuslog.app' },
+      { ...env, SITE_URL: 'https://focus-log.com' },
     );
     expect(sitemapRes.status).toBe(200);
-    expect(await sitemapRes.text()).toContain('<loc>https://focuslog.app/privacy</loc>');
+    expect(await sitemapRes.text()).toContain('<loc>https://focus-log.com/privacy</loc>');
 
     const statusRes = await app.request(
-      'https://focuslog.app/api/waitlist/status',
+      'https://focus-log.com/api/waitlist/status',
       {},
       { ...env, WAITLIST_FLAG_OVERRIDE: 'false' },
     );

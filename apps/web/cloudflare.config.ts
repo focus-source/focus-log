@@ -8,15 +8,16 @@ export default defineConfig(({ mode }) => {
   const dbName = isStaging ? 'focus-log-web-db-staging' : 'focus-log-web-db';
   const environmentName = isStaging ? 'staging' : isProduction ? 'production' : 'development';
   const siteUrl = isStaging
-    ? 'https://staging.focuslog.app'
+    ? 'https://staging.focus-log.com'
     : isProduction
-      ? 'https://focuslog.app'
+      ? 'https://focus-log.com'
       : 'http://localhost:5173';
   const flagshipAppId = process.env.CLOUDFLARE_FLAGSHIP_APP_ID?.trim();
 
   return {
     worker: {
       name: workerName,
+      ...(isProduction ? { domains: ['focus-log.com', 'www.focus-log.com'] } : {}),
       compatibilityDate: '2026-11-27',
       compatibilityFlags: ['nodejs_compat'],
       entrypoint: './src/worker.tsx',
@@ -35,6 +36,7 @@ export default defineConfig(({ mode }) => {
         WAITLIST_FLAG_OVERRIDE: bindings.text(''),
         WAITLIST_WEBHOOK_URL: bindings.text(''),
         RATE_LIMIT_SALT: bindings.text('focus-log-waitlist-rate-salt'),
+        WAITLIST_RATE_LIMIT_MAX: bindings.text(isProduction ? '15' : isStaging ? '30' : '100'),
       },
       observability: {
         enabled: true,
