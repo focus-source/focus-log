@@ -1,4 +1,5 @@
 import { OpenAPIHono, createRoute } from '@hono/zod-openapi';
+import { generateBreakPlan, proposeFocusWindow } from '../ai/pipelines.js';
 import { requireAuth } from '../auth/middleware.js';
 import { errorJson } from '../lib/errors.js';
 import { logInfo } from '../lib/logger.js';
@@ -10,8 +11,7 @@ import {
   RestorativeBreakPlanSchema,
 } from '../schemas/ai.js';
 import { ApiErrorSchema } from '../schemas/entities.js';
-import { buildBreakPlanDeterministic, proposeWindowDeterministic } from '../services/heuristics.js';
-import type { AppEnv } from '../types.js';
+import type { AppDeps, AppEnv } from '../types.js';
 
 const proposeWindowRoute = createRoute({
   method: 'post',
@@ -67,11 +67,12 @@ const breakPlanRoute = createRoute({
   },
 });
 
-export function registerAiRoutes(app: OpenAPIHono<AppEnv>): void {
+export function registerAiRoutes(app: OpenAPIHono<AppEnv>, deps: AppDeps = {}): void {
   app.use('/v1/ai/*', requireAuth);
 
   app.openapi(proposeWindowRoute, async (c) => {
     const userId = c.get('userId');
+    const requestId = c.get('requestId');
     const body = c.req.valid('json');
 
     const profileRow = await c.env.DB.prepare(
@@ -89,20 +90,30 @@ export function registerAiRoutes(app: OpenAPIHono<AppEnv>): void {
       );
     }
 
-    const proposal = FocusWindowProposalSchema.parse(
-      proposeWindowDeterministic({
+    const { proposal, source } = await proposeFocusWindow(
+      c.env,
+      {
         raw_task_input: body.raw_task_input,
         energy_level: body.energy_level,
         available_window_sec: body.available_window_sec,
         upcoming_calendar_conflicts: body.upcoming_calendar_conflicts,
         rhythm_context: body.rhythm_context,
-      }),
+      },
+      {
+        userId,
+        requestId,
+        privacyMode: profileRow?.privacy_mode,
+      },
+      deps,
     );
 
     logInfo('ai_propose_window_completed', {
       userId,
+      requestId,
       privacyMode: profileRow?.privacy_mode,
+      source,
       raw_task_input: body.raw_task_input,
+      session_objective: proposal.session_objective,
       cognitive_load: proposal.cognitive_load,
       suggested_focus_sec: proposal.suggested_focus_sec,
     });
@@ -112,6 +123,7 @@ export function registerAiRoutes(app: OpenAPIHono<AppEnv>): void {
 
   app.openapi(breakPlanRoute, async (c) => {
     const userId = c.get('userId');
+    const requestId = c.get('requestId');
     const body = c.req.valid('json');
 
     const profileRow = await c.env.DB.prepare(
@@ -129,20 +141,30 @@ export function registerAiRoutes(app: OpenAPIHono<AppEnv>): void {
       );
     }
 
-    const plan = RestorativeBreakPlanSchema.parse(
-      buildBreakPlanDeterministic({
+    const { plan, source } = await generateBreakPlan(
+      c.env,
+      {
         cognitive_load: body.cognitive_load,
         actual_focus_sec: body.actual_focus_sec,
         drain_rating: body.drain_rating ?? null,
         interruption_count: body.interruption_count,
+        time_of_day_local: body.time_of_day_local,
         proposed_break_sec: body.proposed_break_sec,
         keep_blocklist_active_on_break: body.keep_blocklist_active_on_break,
-      }),
+      },
+      {
+        userId,
+        requestId,
+        privacyMode: profileRow?.privacy_mode,
+      },
+      deps,
     );
 
     logInfo('ai_break_plan_completed', {
       userId,
+      requestId,
       privacyMode: profileRow?.privacy_mode,
+      source,
       break_sec: plan.break_sec,
       recommend_longer_recovery: plan.recommend_longer_recovery,
     });

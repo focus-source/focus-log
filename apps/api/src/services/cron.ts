@@ -1,12 +1,28 @@
+import type { CoachingRollupInput } from '../ai/grounding.js';
+import { generateGroundedCoaching } from '../ai/pipelines.js';
+import { generateId } from '../auth/crypto.js';
 import { logError, logInfo } from '../lib/logger.js';
-import type { DbFocusWindowRow, DbInterruptionLogRow } from '../lib/mappers.js';
-import { dateDaysAgoUtc } from './reports.js';
+import type {
+  DbFocusWindowRow,
+  DbInterruptionLogRow,
+  DbUserRhythmProfileRow,
+} from '../lib/mappers.js';
+import type { AppDeps } from '../types.js';
+import { buildReportSummary, dateDaysAgoUtc } from './reports.js';
 import { recomputeDailyRollupsForDates } from './rollups.js';
 
-export async function runRollupAndRhythmJob(env: Env, now = new Date()): Promise<void> {
+const COACHING_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+const MIN_COACHING_WINDOWS = 3;
+
+export async function runRollupAndRhythmJob(
+  env: Env,
+  now = new Date(),
+  deps: AppDeps = {},
+): Promise<void> {
   const nowIso = now.toISOString();
   const fromDate = dateDaysAgoUtc(14, now);
   const startBound = `${fromDate}T00:00:00.000Z`;
+  const cooldownCutoffIso = new Date(now.getTime() - COACHING_COOLDOWN_MS).toISOString();
 
   const usersRes = await env.DB.prepare('SELECT id FROM users WHERE deleted_at IS NULL').all<{
     id: string;
@@ -14,7 +30,7 @@ export async function runRollupAndRhythmJob(env: Env, now = new Date()): Promise
 
   for (const { id: userId } of usersRes.results) {
     try {
-      const [windowsRes, intrRes] = await Promise.all([
+      const [windowsRes, intrRes, profileRow] = await Promise.all([
         env.DB.prepare(
           `SELECT * FROM focus_windows
            WHERE user_id = ? AND deleted_at IS NULL AND started_at >= ?`,
@@ -27,7 +43,12 @@ export async function runRollupAndRhythmJob(env: Env, now = new Date()): Promise
         )
           .bind(userId, startBound)
           .all<DbInterruptionLogRow>(),
+        env.DB.prepare('SELECT privacy_mode FROM user_rhythm_profiles WHERE user_id = ?')
+          .bind(userId)
+          .first<Pick<DbUserRhythmProfileRow, 'privacy_mode'>>(),
       ]);
+
+      const privacyMode = profileRow?.privacy_mode;
 
       const dates = new Set<string>();
       for (const w of windowsRes.results) {
@@ -125,6 +146,122 @@ export async function runRollupAndRhythmJob(env: Env, now = new Date()): Promise
           )
           .run();
       }
+
+      if (privacyMode === 'on_device_only') {
+        logInfo('coaching_generation_skipped', {
+          userId,
+          privacyMode,
+          reason: 'privacy_mode_blocked',
+        });
+        continue;
+      }
+
+      const recentProposed = await env.DB.prepare(
+        `SELECT id FROM coaching_suggestions
+         WHERE user_id = ? AND status = 'proposed' AND created_at >= ?
+         LIMIT 1`,
+      )
+        .bind(userId, cooldownCutoffIso)
+        .first<{ id: string }>();
+
+      if (recentProposed) {
+        logInfo('coaching_generation_skipped', {
+          userId,
+          privacyMode,
+          reason: 'recent_proposed_exists',
+        });
+        continue;
+      }
+
+      const [summary7d, openLoopsCountRow] = await Promise.all([
+        buildReportSummary(env.DB, userId, '7d', now),
+        env.DB.prepare(
+          `SELECT COUNT(*) AS cnt FROM open_loops
+           WHERE user_id = ? AND status = 'open' AND deleted_at IS NULL`,
+        )
+          .bind(userId)
+          .first<{ cnt: number }>(),
+      ]);
+
+      if (summary7d.windows_started < MIN_COACHING_WINDOWS) {
+        logInfo('coaching_generation_skipped', {
+          userId,
+          privacyMode,
+          reason: 'insufficient_windows',
+          totalWindows: summary7d.windows_started,
+        });
+        continue;
+      }
+
+      const rollupInput: CoachingRollupInput = {
+        period_start: summary7d.from_date,
+        period_end: summary7d.to_date,
+        total_windows: summary7d.windows_started,
+        completed_windows: summary7d.windows_completed,
+        ended_early_windows: summary7d.windows_ended_early,
+        planned_focus_min: summary7d.planned_focus_minutes,
+        actual_focus_min: summary7d.actual_focus_minutes,
+        net_focus_min: summary7d.net_focus_minutes,
+        completion_rate: summary7d.completion_rate,
+        early_exit_rate: summary7d.early_exit_rate,
+        interruptions_count: summary7d.interruptions_count,
+        interruption_count_by_category: summary7d.category_counts,
+        interruption_count_by_hour: summary7d.hourly_heatmap,
+        session_resume_rate: summary7d.session_resume_rate,
+        shielded_vs_unshielded_completion: summary7d.shield_comparison,
+        break_completion_rate: summary7d.break_completion_rate,
+        breaks_suggested: summary7d.breaks_suggested,
+        breaks_completed: summary7d.breaks_completed,
+        open_todos_count: openLoopsCountRow?.cnt ?? 0,
+        peak_hours_utc: peakWindows.map((w) => w.start_hour_utc),
+        high_interruption_hours_utc: highIntrHours,
+      };
+
+      const coachingRes = await generateGroundedCoaching(
+        env,
+        rollupInput,
+        { userId, privacyMode },
+        deps,
+      );
+
+      if (!coachingRes.ok) {
+        logInfo('coaching_generation_skipped', {
+          userId,
+          privacyMode,
+          reason: coachingRes.reason,
+        });
+        continue;
+      }
+
+      for (const suggestion of coachingRes.validSuggestions) {
+        await env.DB.prepare(
+          `INSERT INTO coaching_suggestions (
+             id, user_id, period_start, period_end, suggestion_type, title, description,
+             rationale_metrics_json, recommended_action_json, status, created_at, updated_at
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'proposed', ?, ?)`,
+        )
+          .bind(
+            generateId('sug'),
+            userId,
+            rollupInput.period_start,
+            rollupInput.period_end,
+            suggestion.suggestion_type,
+            suggestion.title,
+            suggestion.description,
+            JSON.stringify(suggestion.rationale_metrics),
+            JSON.stringify(suggestion.recommended_action),
+            nowIso,
+            nowIso,
+          )
+          .run();
+      }
+
+      logInfo('coaching_suggestions_generated', {
+        userId,
+        privacyMode,
+        persistedCount: coachingRes.validSuggestions.length,
+        rejectedCount: coachingRes.rejectedCount,
+      });
     } catch (error) {
       logError('rollup_rhythm_job_user_failed', error, { userId });
     }
