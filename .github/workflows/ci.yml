@@ -39,7 +39,9 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Generate Cloudflare Worker types
-        run: pnpm run api:types
+        run: |
+          pnpm run api:types
+          pnpm run web:types
 
       - name: Format, lint & type-aware check
         run: pnpm run api:check
@@ -61,6 +63,48 @@ jobs:
         with:
           name: api-coverage
           path: apps/api/coverage/lcov.info
+          if-no-files-found: warn
+          retention-days: 7
+
+  web:
+    name: Web Check, SSR/Waitlist Tests & Staging Dry-Run
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Cloudflare Worker types
+        run: pnpm run web:types
+
+      - name: TypeScript typecheck
+        run: pnpm run web:typecheck
+
+      - name: Run web tests with coverage
+        run: pnpm exec vp -C apps/web test run
+
+      - name: Verify Cloudflare staging bundle (dry-run)
+        run: pnpm run web:deploy:staging:dry-run
+
+      - name: Upload web coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-coverage
+          path: apps/web/coverage/lcov.info
           if-no-files-found: warn
           retention-days: 7
 
