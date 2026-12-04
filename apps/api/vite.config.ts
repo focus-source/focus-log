@@ -26,6 +26,13 @@ export default defineConfig(async () => {
     test: {
       include: ['test/**/*.test.ts'],
       setupFiles: ['./test/apply-migrations.ts'],
+      coverage: {
+        enabled: true,
+        provider: 'v8',
+        reporter: ['text', 'lcov'],
+        include: ['src/**/*.ts'],
+        exclude: ['src/types.ts'],
+      },
     },
   };
 });
