@@ -1,5 +1,5 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
-import type { WaitlistPlatform } from '../lib/waitlist.js';
+import { WAITLIST_DISPLAY_OFFSET, type WaitlistPlatform } from '../lib/waitlist.js';
 
 interface WaitlistFormProps {
   variant: 'hero' | 'footer';
@@ -30,7 +30,7 @@ export function WaitlistForm({
   variant,
   waitlistEnabled,
   siteUrl,
-  initialCount = 0,
+  initialCount = WAITLIST_DISPLAY_OFFSET,
 }: WaitlistFormProps) {
   const emailId = useId();
   const roleId = useId();

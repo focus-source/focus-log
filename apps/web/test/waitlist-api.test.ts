@@ -56,7 +56,11 @@ describe('Waitlist API Validation, D1 Persistence, Anti-Abuse & Flagship Gating'
     expect(joinBody.status).toBe('joined');
     expect(joinBody.referralCode).toMatch(/^FL-[A-Z0-9]{6}$/);
     expect(joinBody.platform).toBe('ios');
-    expect(joinBody.waitlistPosition).toBeGreaterThanOrEqual(1);
+    const totalRows = await env.WAITLIST_DB.prepare(
+      'SELECT COUNT(*) AS count FROM waitlist_signups',
+    ).first<{ count: number | string }>();
+    expect(joinBody.waitlistPosition).toBeGreaterThanOrEqual(513);
+    expect(joinBody.waitlistPosition).toBe(Number(totalRows?.count ?? 0) + 512);
 
     // Case-insensitive duplicate -> 200 already_joined with identical referral code
     const dupRes = await app.request(

@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { AppRoot } from './components/LandingPage.js';
 import type { InitialAppState } from './lib/app-state.js';
+import { WAITLIST_DISPLAY_OFFSET } from './lib/waitlist.js';
 
 function readInitialState(): InitialAppState {
   const el = document.getElementById('__FOCUSLOG_STATE__');
@@ -17,7 +18,7 @@ function readInitialState(): InitialAppState {
     siteUrl: window.location.origin,
     waitlistEnabled: true,
     flagReason: 'CLIENT_FALLBACK',
-    waitlistCount: 0,
+    waitlistCount: WAITLIST_DISPLAY_OFFSET,
   };
 }
 
