@@ -13,7 +13,9 @@
     "build:staging": "cf build --mode staging",
     "deploy": "cf deploy",
     "deploy:staging": "cf deploy --mode staging",
-    "deploy:staging:dry-run": "cf deploy --mode staging --dry-run"
+    "deploy:staging:dry-run": "cf deploy --mode staging --dry-run",
+    "deploy:production": "cf deploy --mode production",
+    "deploy:production:dry-run": "cf deploy --mode production --dry-run"
   },
   "dependencies": {
     "hono": "^4.13.23",

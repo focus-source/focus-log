@@ -8,15 +8,16 @@ export default defineConfig(({ mode }) => {
   const dbName = isStaging ? 'focus-log-web-db-staging' : 'focus-log-web-db';
   const environmentName = isStaging ? 'staging' : isProduction ? 'production' : 'development';
   const siteUrl = isStaging
-    ? 'https://staging.focuslog.app'
+    ? 'https://staging.focus-log.com'
     : isProduction
-      ? 'https://focuslog.app'
+      ? 'https://focus-log.com'
       : 'http://localhost:5173';
   const flagshipAppId = process.env.CLOUDFLARE_FLAGSHIP_APP_ID?.trim();
 
   return {
     worker: {
       name: workerName,
+      ...(isProduction ? { domains: ['focus-log.com', 'www.focus-log.com'] } : {}),
       compatibilityDate: '2026-11-27',
       compatibilityFlags: ['nodejs_compat'],
       entrypoint: './src/worker.tsx',

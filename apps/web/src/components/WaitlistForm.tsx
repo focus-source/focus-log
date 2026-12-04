@@ -151,32 +151,27 @@ export function WaitlistForm({
         data-testid={`waitlist-confirmed-${variant}`}
         role="status"
         aria-live="polite"
-        className="paper-card rounded-2xl border-[#244B41]/30 bg-[#F4F8F6] p-6"
+        className="paper-card min-w-0 overflow-hidden rounded-2xl border-[#244B41]/30 bg-[#F4F8F6] p-5 sm:p-6"
       >
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#244B41] px-3 py-1 text-xs font-semibold text-[#FAF8F4]">
-              {submitState.alreadyJoined ? 'Already on list' : 'Spot reserved'}
-            </span>
-            <h3 className="font-display mt-3 text-2xl font-medium text-[#1C1917]">
-              {submitState.alreadyJoined
-                ? 'You are already reserved for early access.'
-                : 'You are on the Focus Log waitlist.'}
-            </h3>
-            <p className="mt-1 text-sm text-[#57534E]">
-              Platform preference:{' '}
-              <strong className="font-semibold uppercase text-[#1C1917]">
-                {submitState.platform}
-              </strong>
-              {submitState.waitlistPosition
-                ? ` · Cohort member #${submitState.waitlistPosition}`
-                : ''}
-            </p>
-          </div>
-          <span className="font-mono-num rounded-lg border border-[#D6E2DC] bg-white px-2.5 py-1 text-xs font-semibold text-[#244B41]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#244B41] px-3 py-1 text-xs font-semibold text-[#FAF8F4]">
+            {submitState.alreadyJoined ? 'Already on list' : 'Spot reserved'}
+          </span>
+          <span className="font-mono-num shrink-0 whitespace-nowrap rounded-lg border border-[#D6E2DC] bg-white px-2.5 py-1 text-xs font-semibold text-[#244B41]">
             {submitState.referralCode}
           </span>
         </div>
+
+        <h3 className="font-display mt-3 text-xl font-medium leading-snug text-[#1C1917] sm:text-2xl">
+          {submitState.alreadyJoined
+            ? 'You are already reserved for early access.'
+            : 'You are on the Focus Log waitlist.'}
+        </h3>
+        <p className="mt-1 text-sm text-[#57534E]">
+          Platform preference:{' '}
+          <strong className="font-semibold uppercase text-[#1C1917]">{submitState.platform}</strong>
+          {submitState.waitlistPosition ? ` · Cohort member #${submitState.waitlistPosition}` : ''}
+        </p>
 
         <div className="mt-4 rounded-xl border border-[#D6E2DC] bg-white p-3.5">
           <p className="text-xs font-medium uppercase tracking-wider text-[#57534E]">
@@ -190,7 +185,7 @@ export function WaitlistForm({
               readOnly
               aria-label="Your personal referral invite link"
               value={shareUrl}
-              className="font-mono-num w-full rounded-lg border border-[#E6E0D5] bg-[#FAF8F4] px-3 py-2 text-xs text-[#1C1917]"
+              className="font-mono-num min-w-0 flex-1 rounded-lg border border-[#E6E0D5] bg-[#FAF8F4] px-3 py-2 text-xs text-[#1C1917]"
             />
             <button
               type="button"
@@ -208,6 +203,22 @@ export function WaitlistForm({
             </button>
           </div>
         </div>
+
+        {submitState.alreadyJoined && (
+          <div className="mt-3 flex justify-end">
+            <button
+              type="button"
+              onClick={() => {
+                setEmail('');
+                setCopied(false);
+                setSubmitState({ status: 'idle' });
+              }}
+              className="text-xs font-semibold text-[#244B41] underline decoration-[#244B41]/40 underline-offset-4 hover:decoration-[#244B41]"
+            >
+              Use a different email
+            </button>
+          </div>
+        )}
       </div>
     );
   }

@@ -20,7 +20,7 @@ export function Footer({
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
           <div className="paper-card rounded-3xl p-6 sm:p-10">
             <div className="grid items-center gap-8 lg:grid-cols-12">
-              <div className="lg:col-span-6">
+              <div className="min-w-0 lg:col-span-6">
                 <p className="text-xs font-semibold uppercase tracking-widest text-[#244B41]">
                   {waitlistEnabled ? 'Early Access Waitlist' : 'Private Cohort Update'}
                 </p>
@@ -33,7 +33,7 @@ export function Footer({
                   Join builders, researchers, and engineers testing Focus Log on iOS and Android.
                 </p>
               </div>
-              <div className="lg:col-span-6">
+              <div className="min-w-0 lg:col-span-6">
                 <WaitlistForm
                   variant="footer"
                   waitlistEnabled={waitlistEnabled}
@@ -74,8 +74,8 @@ export function Footer({
             <a href="/terms" className="hover:text-[#1C1917]">
               Terms
             </a>
-            <a href="mailto:hello@focuslog.app" className="hover:text-[#1C1917]">
-              hello@focuslog.app
+            <a href="mailto:hello@focus-log.com" className="hover:text-[#1C1917]">
+              hello@focus-log.com
             </a>
           </div>
         </div>

@@ -57,10 +57,10 @@ export function LegalPage({ kind, waitlistEnabled, siteUrl }: LegalPageProps) {
                 <strong className="text-[#1C1917]">Contact:</strong> For beta access or privacy
                 questions, contact{' '}
                 <a
-                  href="mailto:hello@focuslog.app"
+                  href="mailto:hello@focus-log.com"
                   className="font-semibold text-[#244B41] underline"
                 >
-                  hello@focuslog.app
+                  hello@focus-log.com
                 </a>
                 .
               </p>
