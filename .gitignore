@@ -1,0 +1,31 @@
+# Dependencies & packages
+node_modules/
+.pnpm-store/
+
+# Cloudflare / cf / Wrangler local state & generated types
+.cloudflare/
+.wrangler/
+.dev.vars
+.env
+.env.*
+!.env.example
+
+# Build & test artifacts
+dist/
+coverage/
+*.tsbuildinfo
+
+# Flutter / Dart
+.dart_tool/
+.packages
+build/
+apps/mobile/.flutter-plugins
+apps/mobile/.flutter-plugins-dependencies
+apps/mobile/ios/Pods/
+apps/mobile/ios/.symlinks/
+apps/mobile/android/.gradle/
+apps/mobile/android/local.properties
+
+# OS / Editor
+.DS_Store
+*.log

@@ -1,0 +1,16 @@
+{
+  "name": "focus-log",
+  "private": true,
+  "scripts": {
+    "api:types": "pnpm --filter @focus-log/api types",
+    "api:typecheck": "pnpm --filter @focus-log/api typecheck",
+    "api:check": "vp check",
+    "api:test": "pnpm --filter @focus-log/api test",
+    "api:dev": "pnpm --filter @focus-log/api dev",
+    "openapi:export": "pnpm --filter @focus-log/api openapi:export"
+  },
+  "devDependencies": {
+    "vite-plus": "1.8.0"
+  },
+  "packageManager": "pnpm@12.26.0"
+}
