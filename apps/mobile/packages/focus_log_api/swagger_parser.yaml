@@ -1,0 +1,10 @@
+swagger_parser:
+  schema_path: ../../../../contracts/openapi.json
+  output_directory: lib/src/generated
+  generation:
+    root_api_class_name: FocusLogApiClient
+    http_client: retrofit
+    serializer: json_serializable
+    response_mode: first_success
+    generate_docs: true
+    page_width: 100
