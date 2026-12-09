@@ -28,4 +28,5 @@ apps/mobile/android/local.properties
 
 # OS / Editor
 .DS_Store
+.vscode/
 *.log
