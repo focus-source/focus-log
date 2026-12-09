@@ -1,0 +1,85 @@
+name: Mobile Android E2E (Nightly & Manual)
+
+on:
+  schedule:
+    # Nightly at 02:00 UTC
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+    inputs:
+      test_mode:
+        description: 'E2E mode (integration, patrol, adb-os, all)'
+        required: false
+        default: 'integration'
+        type: choice
+        options:
+          - integration
+          - patrol
+          - adb-os
+          - all
+      api_url:
+        description: 'Target Focus Log API URL'
+        required: false
+        default: 'http://10.0.2.2:8787'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-android-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android-emulator-e2e:
+    name: Android AVD E2E (${{ inputs.test_mode || 'integration' }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install mobile dependencies
+        working-directory: apps/mobile
+        run: |
+          (cd packages/focus_log_api && dart pub get)
+          flutter pub get
+
+      - name: Install patrol_cli when Patrol mode is requested
+        if: ${{ inputs.test_mode == 'patrol' || inputs.test_mode == 'all' }}
+        run: |
+          dart pub global activate patrol_cli
+          echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
+
+      - name: Enable KVM group permissions
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run Android Emulator E2E Suite
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          disable-animations: true
+          script: |
+            chmod +x apps/mobile/scripts/run_android_e2e.sh
+            ./apps/mobile/scripts/run_android_e2e.sh \
+              --mode "${{ inputs.test_mode || 'integration' }}" \
+              --api-url "${{ inputs.api_url || 'http://10.0.2.2:8787' }}"
