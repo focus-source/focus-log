@@ -123,6 +123,7 @@ class ActiveSessionViewModel extends ChangeNotifier {
 
   void pauseForInterruption() {
     _isPaused = true;
+    unawaited(dependencies.soundscapeService.pauseForCapture());
     _syncLiveTimer();
     notifyListeners();
   }
@@ -132,6 +133,7 @@ class ActiveSessionViewModel extends ChangeNotifier {
       _interruptionCount += 1;
     }
     _isPaused = false;
+    unawaited(dependencies.soundscapeService.resumeAfterCapture());
     _syncLiveTimer();
     notifyListeners();
   }
@@ -157,11 +159,13 @@ class ActiveSessionViewModel extends ChangeNotifier {
             0,
             window.suggestedFocusSec,
           );
-    return dependencies.focusWindowRepository.finishFocusWindow(
+    final finished = await dependencies.focusWindowRepository.finishFocusWindow(
       windowId: window.id,
       status: status,
       actualFocusSec: actual,
     );
+    dependencies.syncLifecycleCoordinator.scheduleSync();
+    return finished;
   }
 
   @override

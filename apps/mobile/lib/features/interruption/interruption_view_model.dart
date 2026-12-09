@@ -136,6 +136,7 @@ class InterruptionViewModel extends ChangeNotifier {
 
       _selectedCategory = _recorded!.interruptionLog.aiCategory ?? 'other';
       _stage = InterruptionStage.parsedBrief;
+      dependencies.syncLifecycleCoordinator.scheduleSync();
       notifyListeners();
     } finally {
       _isFinalizing = false;

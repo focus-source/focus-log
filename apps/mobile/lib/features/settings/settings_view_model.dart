@@ -76,6 +76,22 @@ class SettingsViewModel extends ChangeNotifier {
   }
 
   Future<void> linkProvider(String provider) async {
+    final oidcToken = await dependencies.oidcSignInService.signIn(provider);
+    if (oidcToken != null) {
+      try {
+        final remoteProviders = await dependencies.remoteCloudClient
+            .linkOidcToken(oidcToken);
+        if (remoteProviders != null) {
+          _linkedProviders = await dependencies.profileRepository
+              .setLinkedProviders(remoteProviders);
+          _statusMessage = 'Linked $provider identity to current account.';
+          notifyListeners();
+          return;
+        }
+      } catch (_) {
+        // Offline/dev fallback below.
+      }
+    }
     _linkedProviders = await dependencies.profileRepository.linkProvider(
       provider,
     );
@@ -89,6 +105,13 @@ class SettingsViewModel extends ChangeNotifier {
       mode,
     );
     _privacyMode = mode;
+    try {
+      await dependencies.remoteCloudClient.patchRhythmProfile(
+        privacyMode: mode,
+      );
+    } catch (_) {
+      // Offline-safe: local preference is already persisted.
+    }
     _statusMessage = 'Privacy mode set to ${mode.wireValue}.';
     notifyListeners();
   }
@@ -99,6 +122,13 @@ class SettingsViewModel extends ChangeNotifier {
       days,
     );
     _audioRetentionDays = updated.audioRetentionDays;
+    try {
+      await dependencies.remoteCloudClient.patchRhythmProfile(
+        audioRetentionDays: updated.audioRetentionDays,
+      );
+    } catch (_) {
+      // Offline-safe: local retention setting is already persisted.
+    }
     notifyListeners();
   }
 
@@ -146,10 +176,16 @@ class SettingsViewModel extends ChangeNotifier {
   Future<void> createScheduledInterval({
     required String label,
     required Duration duration,
+    List<String>? packageTokens,
   }) async {
     final start = DateTime.now().toUtc();
     final end = start.add(duration);
-    const tokens = <String>['Instagram', 'X', 'YouTube'];
+    final tokens = packageTokens ??
+        const <String>[
+          'com.instagram.android',
+          'com.twitter.android',
+          'com.google.android.youtube',
+        ];
     final created = await dependencies.blockRuleRepository.upsertRule(
       userId: dependencies.currentUserId,
       label: label,
@@ -212,6 +248,15 @@ class SettingsViewModel extends ChangeNotifier {
   }
 
   Future<void> deleteAccountAndData() async {
-    await dependencies.profileRepository.deleteAccountAndLocalData();
+    final tokens = await dependencies.tokenStore.readTokens();
+    final hasRemoteSession =
+        tokens != null && !tokens.accessToken.startsWith('local_');
+    await dependencies.profileRepository.deleteAccountAndLocalData(
+      onRemoteDelete: hasRemoteSession
+          ? () async {
+              await dependencies.remoteCloudClient.deleteAccount();
+            }
+          : null,
+    );
   }
 }

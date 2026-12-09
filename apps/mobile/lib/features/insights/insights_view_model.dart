@@ -25,6 +25,30 @@ class InsightsViewModel extends ChangeNotifier {
 
   Future<void> load() async {
     final userId = dependencies.currentUserId;
+    try {
+      final tokens = await dependencies.tokenStore.readTokens();
+      if (tokens != null && !tokens.accessToken.startsWith('local_')) {
+        final remoteSuggestions = await dependencies.remoteCloudClient
+            .fetchCoachingSuggestions();
+        for (final item in remoteSuggestions) {
+          await dependencies.coachingRepository.seedSuggestion(
+            id: item.id,
+            userId: userId,
+            periodStart: item.periodStart,
+            periodEnd: item.periodEnd,
+            suggestionType: item.suggestionType,
+            title: item.title,
+            description: item.description,
+            rationaleMetrics: item.rationaleMetrics,
+            recommendedAction: item.recommendedAction,
+            status: item.status,
+          );
+        }
+      }
+    } catch (_) {
+      // Offline-safe: continue with local Drift data.
+    }
+
     _summary = await dependencies.coachingRepository.computeLocalSummary(
       userId,
       days: _rangeDays,
@@ -42,12 +66,30 @@ class InsightsViewModel extends ChangeNotifier {
 
   Future<void> applySuggestion(CoachingSuggestion suggestion) async {
     await dependencies.coachingRepository.applySuggestion(suggestion);
+    try {
+      await dependencies.remoteCloudClient.sendCoachingDecision(
+        suggestionId: suggestion.id,
+        decision: 'applied',
+      );
+    } catch (_) {
+      // Best-effort remote sync; local state & block rule are already applied.
+    }
+    dependencies.syncLifecycleCoordinator.scheduleSync();
     _statusMessage = 'Applied "${suggestion.title}".';
     await load();
   }
 
   Future<void> dismissSuggestion(String suggestionId) async {
     await dependencies.coachingRepository.dismissSuggestion(suggestionId);
+    try {
+      await dependencies.remoteCloudClient.sendCoachingDecision(
+        suggestionId: suggestionId,
+        decision: 'dismissed',
+      );
+    } catch (_) {
+      // Best-effort remote sync.
+    }
+    dependencies.syncLifecycleCoordinator.scheduleSync();
     _statusMessage = 'Suggestion dismissed.';
     await load();
   }

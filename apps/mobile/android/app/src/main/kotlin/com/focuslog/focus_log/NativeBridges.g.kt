@@ -432,6 +432,96 @@ data class ShieldDiagnostics (
     return "ShieldDiagnostics(usageStatsGranted=$usageStatsGranted, accessibilityEnabled=$accessibilityEnabled, notificationsGranted=$notificationsGranted, microphoneGranted=$microphoneGranted, batteryOptimizationIgnored=$batteryOptimizationIgnored)"
   }
 }
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class InstalledAppInfo (
+  val packageName: String,
+  val displayName: String,
+  val isSystemApp: Boolean
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): InstalledAppInfo {
+      val packageName = pigeonVar_list[0] as String
+      val displayName = pigeonVar_list[1] as String
+      val isSystemApp = pigeonVar_list[2] as Boolean
+      return InstalledAppInfo(packageName, displayName, isSystemApp)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      packageName,
+      displayName,
+      isSystemApp,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as InstalledAppInfo
+    return NativeBridgesPigeonUtils.deepEquals(this.packageName, other.packageName) && NativeBridgesPigeonUtils.deepEquals(this.displayName, other.displayName) && NativeBridgesPigeonUtils.deepEquals(this.isSystemApp, other.isSystemApp)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + NativeBridgesPigeonUtils.deepHash(this.packageName)
+    result = 31 * result + NativeBridgesPigeonUtils.deepHash(this.displayName)
+    result = 31 * result + NativeBridgesPigeonUtils.deepHash(this.isSystemApp)
+    return result
+  }
+  override fun toString(): String {
+    return "InstalledAppInfo(packageName=$packageName, displayName=$displayName, isSystemApp=$isSystemApp)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class CalendarEventPayload (
+  val title: String,
+  val startsAtIso: String,
+  val endsAtIso: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): CalendarEventPayload {
+      val title = pigeonVar_list[0] as String
+      val startsAtIso = pigeonVar_list[1] as String
+      val endsAtIso = pigeonVar_list[2] as String
+      return CalendarEventPayload(title, startsAtIso, endsAtIso)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      title,
+      startsAtIso,
+      endsAtIso,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as CalendarEventPayload
+    return NativeBridgesPigeonUtils.deepEquals(this.title, other.title) && NativeBridgesPigeonUtils.deepEquals(this.startsAtIso, other.startsAtIso) && NativeBridgesPigeonUtils.deepEquals(this.endsAtIso, other.endsAtIso)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + NativeBridgesPigeonUtils.deepHash(this.title)
+    result = 31 * result + NativeBridgesPigeonUtils.deepHash(this.startsAtIso)
+    result = 31 * result + NativeBridgesPigeonUtils.deepHash(this.endsAtIso)
+    return result
+  }
+  override fun toString(): String {
+    return "CalendarEventPayload(title=$title, startsAtIso=$startsAtIso, endsAtIso=$endsAtIso)"
+  }
+}
 private open class NativeBridgesPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -455,6 +545,16 @@ private open class NativeBridgesPigeonCodec : StandardMessageCodec() {
           ShieldDiagnostics.fromList(it)
         }
       }
+      133.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          InstalledAppInfo.fromList(it)
+        }
+      }
+      134.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          CalendarEventPayload.fromList(it)
+        }
+      }
       else -> super.readValueOfType(type, buffer)
     }
   }
@@ -474,6 +574,14 @@ private open class NativeBridgesPigeonCodec : StandardMessageCodec() {
       }
       is ShieldDiagnostics -> {
         stream.write(132)
+        writeValue(stream, value.toList())
+      }
+      is InstalledAppInfo -> {
+        stream.write(133)
+        writeValue(stream, value.toList())
+      }
+      is CalendarEventPayload -> {
+        stream.write(134)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -628,6 +736,7 @@ interface AppShieldApi {
   fun clearFocusWindowShields(keepBreakShields: Boolean)
   fun getShieldAttemptsCount(ruleId: String): Long
   suspend fun getDiagnostics(): ShieldDiagnostics
+  suspend fun listInstalledApps(): List<InstalledAppInfo>
   fun openSystemSettings(target: String)
 
   companion object {
@@ -710,6 +819,23 @@ interface AppShieldApi {
         }
       }
       run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.focus_log.AppShieldApi.listInstalledApps$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.listInstalledApps())
+              } catch (exception: Throwable) {
+                NativeBridgesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
         val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.focus_log.AppShieldApi.openSystemSettings$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { message, reply ->
@@ -722,6 +848,42 @@ interface AppShieldApi {
               NativeBridgesPigeonUtils.wrapError(exception)
             }
             reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+    }
+  }
+}
+/** Generated interface from Pigeon that represents a handler of messages from Flutter. */
+interface CalendarApi {
+  suspend fun listUpcomingEvents(startEpochMs: Long, endEpochMs: Long): List<CalendarEventPayload>
+
+  companion object {
+    /** The codec used by CalendarApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      NativeBridgesPigeonCodec()
+    }
+    /** Sets up an instance of `CalendarApi` to handle messages through the `binaryMessenger`. */
+    @JvmOverloads
+    fun setUp(binaryMessenger: BinaryMessenger, api: CalendarApi?, messageChannelSuffix: String = "") {
+      val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.focus_log.CalendarApi.listUpcomingEvents$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val startEpochMsArg = args[0] as Long
+            val endEpochMsArg = args[1] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.listUpcomingEvents(startEpochMsArg, endEpochMsArg))
+              } catch (exception: Throwable) {
+                NativeBridgesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
           }
         } else {
           channel.setMessageHandler(null)

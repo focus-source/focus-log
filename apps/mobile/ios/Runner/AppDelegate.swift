@@ -6,6 +6,7 @@ import UIKit
   private var audioBridge: AudioCaptureBridge?
   private var liveTimerBridge: LiveTimerBridge?
   private var appShieldBridge: AppShieldBridge?
+  private var calendarBridge: CalendarBridge?
 
   override func application(
     _ application: UIApplication,
@@ -22,13 +23,16 @@ import UIKit
     let audio = AudioCaptureBridge(callbackApi: callbackApi)
     let timer = LiveTimerBridge()
     let shield = AppShieldBridge()
+    let calendar = CalendarBridge()
 
     audioBridge = audio
     liveTimerBridge = timer
     appShieldBridge = shield
+    calendarBridge = calendar
 
     AudioCaptureApiSetup.setUp(binaryMessenger: messenger, api: audio)
     LiveTimerApiSetup.setUp(binaryMessenger: messenger, api: timer)
     AppShieldApiSetup.setUp(binaryMessenger: messenger, api: shield)
+    CalendarApiSetup.setUp(binaryMessenger: messenger, api: calendar)
   }
 }

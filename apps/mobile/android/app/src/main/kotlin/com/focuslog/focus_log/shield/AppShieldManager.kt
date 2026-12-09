@@ -5,6 +5,7 @@ import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.AppOpsManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -14,6 +15,7 @@ import android.provider.Settings
 import android.view.accessibility.AccessibilityManager
 import androidx.core.content.ContextCompat
 import com.focuslog.focus_log.AppShieldApi
+import com.focuslog.focus_log.InstalledAppInfo
 import com.focuslog.focus_log.NativeBridgeCallbackApi
 import com.focuslog.focus_log.ShieldDiagnostics
 import com.focuslog.focus_log.ShieldRulePayload
@@ -202,6 +204,39 @@ class AppShieldManager(
       notificationsGranted = notificationsGranted,
       microphoneGranted = microphoneGranted,
       batteryOptimizationIgnored = batteryIgnored,
+    )
+  }
+
+  override suspend fun listInstalledApps(): List<InstalledAppInfo> {
+    val pm = context.packageManager
+    val launcherIntent = Intent(Intent.ACTION_MAIN).apply {
+      addCategory(Intent.CATEGORY_LAUNCHER)
+    }
+    val resolved = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      pm.queryIntentActivities(launcherIntent, PackageManager.ResolveInfoFlags.of(0L))
+    } else {
+      @Suppress("DEPRECATION")
+      pm.queryIntentActivities(launcherIntent, 0)
+    }
+
+    val seen = LinkedHashMap<String, InstalledAppInfo>()
+    for (info in resolved) {
+      val activityInfo = info.activityInfo ?: continue
+      val pkg = activityInfo.packageName ?: continue
+      if (pkg == context.packageName || seen.containsKey(pkg)) {
+        continue
+      }
+      val label = info.loadLabel(pm)?.toString()?.trim().takeUnless { it.isNullOrEmpty() } ?: pkg
+      val isSystem = (activityInfo.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+      seen[pkg] = InstalledAppInfo(
+        packageName = pkg,
+        displayName = label,
+        isSystemApp = isSystem,
+      )
+    }
+
+    return seen.values.sortedWith(
+      compareBy<InstalledAppInfo> { it.isSystemApp }.thenBy { it.displayName.lowercase() },
     )
   }
 

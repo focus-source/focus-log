@@ -392,6 +392,116 @@ class ShieldDiagnostics {
   }
 }
 
+class InstalledAppInfo {
+  InstalledAppInfo({
+    required this.packageName,
+    required this.displayName,
+    required this.isSystemApp,
+  });
+
+  String packageName;
+
+  String displayName;
+
+  bool isSystemApp;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      packageName,
+      displayName,
+      isSystemApp,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static InstalledAppInfo decode(Object result) {
+    result as List<Object?>;
+    return InstalledAppInfo(
+      packageName: result[0]! as String,
+      displayName: result[1]! as String,
+      isSystemApp: result[2]! as bool,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! InstalledAppInfo || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(packageName, other.packageName) && _deepEquals(displayName, other.displayName) && _deepEquals(isSystemApp, other.isSystemApp);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'InstalledAppInfo(packageName: $packageName, displayName: $displayName, isSystemApp: $isSystemApp)';
+  }
+}
+
+class CalendarEventPayload {
+  CalendarEventPayload({
+    required this.title,
+    required this.startsAtIso,
+    required this.endsAtIso,
+  });
+
+  String title;
+
+  String startsAtIso;
+
+  String endsAtIso;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      title,
+      startsAtIso,
+      endsAtIso,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static CalendarEventPayload decode(Object result) {
+    result as List<Object?>;
+    return CalendarEventPayload(
+      title: result[0]! as String,
+      startsAtIso: result[1]! as String,
+      endsAtIso: result[2]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! CalendarEventPayload || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(title, other.title) && _deepEquals(startsAtIso, other.startsAtIso) && _deepEquals(endsAtIso, other.endsAtIso);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'CalendarEventPayload(title: $title, startsAtIso: $startsAtIso, endsAtIso: $endsAtIso)';
+  }
+}
+
 
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
@@ -412,6 +522,12 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is ShieldDiagnostics) {
       buffer.putUint8(132);
       writeValue(buffer, value.encode());
+    }    else if (value is InstalledAppInfo) {
+      buffer.putUint8(133);
+      writeValue(buffer, value.encode());
+    }    else if (value is CalendarEventPayload) {
+      buffer.putUint8(134);
+      writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
     }
@@ -428,6 +544,10 @@ class _PigeonCodec extends StandardMessageCodec {
         return ShieldRulePayload.decode(readValue(buffer)!);
       case 132:
         return ShieldDiagnostics.decode(readValue(buffer)!);
+      case 133:
+        return InstalledAppInfo.decode(readValue(buffer)!);
+      case 134:
+        return CalendarEventPayload.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -662,6 +782,24 @@ class AppShieldApi {
     return pigeonVar_replyValue! as ShieldDiagnostics;
   }
 
+  Future<List<InstalledAppInfo>> listInstalledApps() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.focus_log.AppShieldApi.listInstalledApps$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return (pigeonVar_replyValue! as List<Object?>).cast<InstalledAppInfo>();
+  }
+
   Future<void> openSystemSettings(String target) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.focus_log.AppShieldApi.openSystemSettings$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
@@ -677,6 +815,42 @@ class AppShieldApi {
         isNullValid: true,
     )
     ;
+  }
+}
+
+class CalendarApi {
+  /// Constructor for [CalendarApi]. The [binaryMessenger] named argument is
+  /// available for dependency injection. If it is left null, the default
+  /// BinaryMessenger will be used which routes to the host platform.
+  CalendarApi({
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+
+  final BinaryMessenger? pigeonVar_binaryMessenger;
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  final String pigeonVar_messageChannelSuffix;
+
+
+  Future<List<CalendarEventPayload>> listUpcomingEvents(int startEpochMs, int endEpochMs) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.focus_log.CalendarApi.listUpcomingEvents$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[startEpochMs, endEpochMs]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return (pigeonVar_replyValue! as List<Object?>).cast<CalendarEventPayload>();
   }
 }
 

@@ -29,6 +29,7 @@ class _FocusLogAppState extends State<FocusLogApp> {
     super.initState();
     _ownsDependencies = widget.dependencies == null;
     _deps = widget.dependencies ?? AppDependencies.production();
+    _deps.syncLifecycleCoordinator.attach();
     if (widget.skipOnboarding != null) {
       _onboardingDone = widget.skipOnboarding;
     } else {
@@ -37,6 +38,7 @@ class _FocusLogAppState extends State<FocusLogApp> {
   }
 
   Future<void> _loadOnboardingState() async {
+    await _deps.hydrateSession();
     final done = await _deps.profileRepository.isOnboardingComplete();
     if (!mounted) {
       return;
@@ -44,10 +46,14 @@ class _FocusLogAppState extends State<FocusLogApp> {
     setState(() {
       _onboardingDone = done;
     });
+    if (done) {
+      _deps.syncLifecycleCoordinator.scheduleSync(immediate: true);
+    }
   }
 
   @override
   void dispose() {
+    _deps.syncLifecycleCoordinator.detach();
     if (_ownsDependencies) {
       _deps.dispose();
     }
