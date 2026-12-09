@@ -57,6 +57,9 @@ jobs:
       - name: Run API tests with coverage
         run: pnpm exec vp -C apps/api test run
 
+      - name: Verify Cloudflare API staging bundle (dry-run)
+        run: pnpm run api:deploy:staging:dry-run
+
       - name: Upload API coverage report
         if: always()
         uses: actions/upload-artifact@v4

@@ -1,6 +1,7 @@
 package com.focuslog.focus_log
 
 import com.focuslog.focus_log.audio.PrewarmedAudioRecorder
+import com.focuslog.focus_log.calendar.CalendarBridge
 import com.focuslog.focus_log.shield.AppShieldManager
 import com.focuslog.focus_log.timer.FocusTimerBridge
 import com.focuslog.focus_log.timer.FocusTimerForegroundService
@@ -36,6 +37,7 @@ class MainActivity : FlutterActivity() {
     AudioCaptureApi.setUp(messenger, recorder)
     LiveTimerApi.setUp(messenger, timerBridge)
     AppShieldApi.setUp(messenger, shieldManager)
+    CalendarApi.setUp(messenger, CalendarBridge(applicationContext))
   }
 
   override fun onDestroy() {

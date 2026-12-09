@@ -38,15 +38,19 @@ dependencies:
   flutter_secure_storage: ^10.0.0
   focus_log_api:
     path: packages/focus_log_api
+  just_audio: ^0.10.6
   path: ^1.9.1
   path_provider: ^2.1.5
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  integration_test:
+    sdk: flutter
   flutter_lints: ^6.0.0
   build_runner: ^2.17.1
   drift_dev: ^2.32.0
+  patrol: ^4.12.0
   pigeon: ^30.0.4
   sqlite3: ^3.0.0
 
@@ -60,6 +64,16 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  assets:
+    - assets/audio/
+
+patrol:
+  app_name: Focus Log
+  android:
+    package_name: com.focuslog.focus_log
+  ios:
+    bundle_id: com.focuslog.app
 
   # To add assets to your application, add an assets section, like this:
   # assets:

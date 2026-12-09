@@ -18,6 +18,24 @@ class ProfileRepository {
   static const String _onboardingKey = 'onboarding_complete';
   static const String _linkedProvidersKey = 'linked_auth_providers';
   static const String _calendarEnabledKey = 'calendar_conflict_enabled';
+  static const String _authUserIdKey = 'auth_user_id';
+
+  Future<String?> getAuthenticatedUserId() async {
+    final row = await (db.select(db.syncMetadata)
+          ..where((t) => t.key.equals(_authUserIdKey)))
+        .getSingleOrNull();
+    final value = row?.value;
+    return (value == null || value.isEmpty) ? null : value;
+  }
+
+  Future<void> setAuthenticatedUserId(String userId) async {
+    await db.into(db.syncMetadata).insertOnConflictUpdate(
+          SyncMetadataCompanion.insert(
+            key: _authUserIdKey,
+            value: userId,
+          ),
+        );
+  }
 
   Future<UserRhythmProfile> getOrCreateProfile(String userId) async {
     final existing = await (db.select(db.userRhythmProfiles)
@@ -128,14 +146,20 @@ class ProfileRepository {
     final current = List<String>.from(await getLinkedProviders());
     if (!current.contains(provider)) {
       current.add(provider);
-      await db.into(db.syncMetadata).insertOnConflictUpdate(
-            SyncMetadataCompanion.insert(
-              key: _linkedProvidersKey,
-              value: jsonEncode(current),
-            ),
-          );
+      await setLinkedProviders(current);
     }
     return current;
+  }
+
+  Future<List<String>> setLinkedProviders(List<String> providers) async {
+    final unique = providers.toSet().toList();
+    await db.into(db.syncMetadata).insertOnConflictUpdate(
+          SyncMetadataCompanion.insert(
+            key: _linkedProvidersKey,
+            value: jsonEncode(unique),
+          ),
+        );
+    return unique;
   }
 
   Future<int> getPendingOutboxCount() async {

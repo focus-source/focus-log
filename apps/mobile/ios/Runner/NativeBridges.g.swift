@@ -433,6 +433,96 @@ struct ShieldDiagnostics: Hashable, CustomStringConvertible {
   }
 }
 
+/// Generated class from Pigeon that represents data sent in messages.
+struct InstalledAppInfo: Hashable, CustomStringConvertible {
+  var packageName: String
+  var displayName: String
+  var isSystemApp: Bool
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> InstalledAppInfo? {
+    let packageName = pigeonVar_list[0] as! String
+    let displayName = pigeonVar_list[1] as! String
+    let isSystemApp = pigeonVar_list[2] as! Bool
+
+    return InstalledAppInfo(
+      packageName: packageName,
+      displayName: displayName,
+      isSystemApp: isSystemApp
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      packageName,
+      displayName,
+      isSystemApp,
+    ]
+  }
+  static func == (lhs: InstalledAppInfo, rhs: InstalledAppInfo) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return NativeBridgesPigeonInternal.deepEquals(lhs.packageName, rhs.packageName) && NativeBridgesPigeonInternal.deepEquals(lhs.displayName, rhs.displayName) && NativeBridgesPigeonInternal.deepEquals(lhs.isSystemApp, rhs.isSystemApp)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("InstalledAppInfo")
+    NativeBridgesPigeonInternal.deepHash(value: packageName, hasher: &hasher)
+    NativeBridgesPigeonInternal.deepHash(value: displayName, hasher: &hasher)
+    NativeBridgesPigeonInternal.deepHash(value: isSystemApp, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "InstalledAppInfo(packageName: \(String(describing: packageName)), displayName: \(String(describing: displayName)), isSystemApp: \(String(describing: isSystemApp)))"
+  }
+}
+
+/// Generated class from Pigeon that represents data sent in messages.
+struct CalendarEventPayload: Hashable, CustomStringConvertible {
+  var title: String
+  var startsAtIso: String
+  var endsAtIso: String
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> CalendarEventPayload? {
+    let title = pigeonVar_list[0] as! String
+    let startsAtIso = pigeonVar_list[1] as! String
+    let endsAtIso = pigeonVar_list[2] as! String
+
+    return CalendarEventPayload(
+      title: title,
+      startsAtIso: startsAtIso,
+      endsAtIso: endsAtIso
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      title,
+      startsAtIso,
+      endsAtIso,
+    ]
+  }
+  static func == (lhs: CalendarEventPayload, rhs: CalendarEventPayload) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return NativeBridgesPigeonInternal.deepEquals(lhs.title, rhs.title) && NativeBridgesPigeonInternal.deepEquals(lhs.startsAtIso, rhs.startsAtIso) && NativeBridgesPigeonInternal.deepEquals(lhs.endsAtIso, rhs.endsAtIso)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("CalendarEventPayload")
+    NativeBridgesPigeonInternal.deepHash(value: title, hasher: &hasher)
+    NativeBridgesPigeonInternal.deepHash(value: startsAtIso, hasher: &hasher)
+    NativeBridgesPigeonInternal.deepHash(value: endsAtIso, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "CalendarEventPayload(title: \(String(describing: title)), startsAtIso: \(String(describing: startsAtIso)), endsAtIso: \(String(describing: endsAtIso)))"
+  }
+}
+
 private class NativeBridgesPigeonCodecReader: FlutterStandardReader {
   override func readValue(ofType type: UInt8) -> Any? {
     switch type {
@@ -444,6 +534,10 @@ private class NativeBridgesPigeonCodecReader: FlutterStandardReader {
       return ShieldRulePayload.fromList(self.readValue() as! [Any?])
     case 132:
       return ShieldDiagnostics.fromList(self.readValue() as! [Any?])
+    case 133:
+      return InstalledAppInfo.fromList(self.readValue() as! [Any?])
+    case 134:
+      return CalendarEventPayload.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
     }
@@ -463,6 +557,12 @@ private class NativeBridgesPigeonCodecWriter: FlutterStandardWriter {
       super.writeValue(value.toList())
     } else if let value = value as? ShieldDiagnostics {
       super.writeByte(132)
+      super.writeValue(value.toList())
+    } else if let value = value as? InstalledAppInfo {
+      super.writeByte(133)
+      super.writeValue(value.toList())
+    } else if let value = value as? CalendarEventPayload {
+      super.writeByte(134)
       super.writeValue(value.toList())
     } else {
       super.writeValue(value)
@@ -610,6 +710,7 @@ protocol AppShieldApi {
   func clearFocusWindowShields(keepBreakShields: Bool) throws
   func getShieldAttemptsCount(ruleId: String) throws -> Int64
   func getDiagnostics() async throws -> ShieldDiagnostics
+  func listInstalledApps() async throws -> [InstalledAppInfo]
   func openSystemSettings(target: String) throws
 }
 
@@ -679,6 +780,21 @@ class AppShieldApiSetup {
     } else {
       getDiagnosticsChannel.setMessageHandler(nil)
     }
+    let listInstalledAppsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.focus_log.AppShieldApi.listInstalledApps\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      listInstalledAppsChannel.setMessageHandler { _, reply in
+        Task { @MainActor in
+          do {
+            let result = try await api.listInstalledApps()
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      listInstalledAppsChannel.setMessageHandler(nil)
+    }
     let openSystemSettingsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.focus_log.AppShieldApi.openSystemSettings\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
       openSystemSettingsChannel.setMessageHandler { message, reply in
@@ -693,6 +809,37 @@ class AppShieldApiSetup {
       }
     } else {
       openSystemSettingsChannel.setMessageHandler(nil)
+    }
+  }
+}
+/// Generated protocol from Pigeon that represents a handler of messages from Flutter.
+protocol CalendarApi {
+  func listUpcomingEvents(startEpochMs: Int64, endEpochMs: Int64) async throws -> [CalendarEventPayload]
+}
+
+/// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
+class CalendarApiSetup {
+  static var codec: FlutterStandardMessageCodec { NativeBridgesPigeonCodec.shared }
+  /// Sets up an instance of `CalendarApi` to handle messages through the `binaryMessenger`.
+  static func setUp(binaryMessenger: FlutterBinaryMessenger, api: CalendarApi?, messageChannelSuffix: String = "") {
+    let channelSuffix = messageChannelSuffix.count > 0 ? ".\(messageChannelSuffix)" : ""
+    let listUpcomingEventsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.focus_log.CalendarApi.listUpcomingEvents\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      listUpcomingEventsChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let startEpochMsArg = args[0] as! Int64
+        let endEpochMsArg = args[1] as! Int64
+        Task { @MainActor in
+          do {
+            let result = try await api.listUpcomingEvents(startEpochMs: startEpochMsArg, endEpochMs: endEpochMsArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      listUpcomingEventsChannel.setMessageHandler(nil)
     }
   }
 }

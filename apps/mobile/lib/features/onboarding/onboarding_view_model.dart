@@ -31,8 +31,47 @@ class OnboardingViewModel extends ChangeNotifier {
   AppPermissionStatus _blockingStatus = AppPermissionStatus.notDetermined;
   AppPermissionStatus get blockingStatus => _blockingStatus;
 
+  static const Map<String, String> knownPackageTokens = <String, String>{
+    'Instagram': 'com.instagram.android',
+    'X': 'com.twitter.android',
+    'YouTube': 'com.google.android.youtube',
+    'TikTok': 'com.zhiliaoapp.musically',
+    'Reddit': 'com.reddit.frontpage',
+  };
+
   final Set<String> _selectedBlockedApps = <String>{'Instagram', 'X', 'YouTube'};
   Set<String> get selectedBlockedApps => Set<String>.unmodifiable(_selectedBlockedApps);
+
+  List<String> _availableApps = const <String>[
+    'Instagram',
+    'X',
+    'YouTube',
+    'TikTok',
+    'Reddit',
+  ];
+  List<String> get availableApps => _availableApps;
+
+  final Map<String, String> _labelToPackage = Map<String, String>.from(
+    knownPackageTokens,
+  );
+
+  Future<void> loadInstalledApps() async {
+    final installed = await dependencies.appShieldBridge.listInstalledApps();
+    if (installed.isEmpty) {
+      return;
+    }
+    final labels = <String>[];
+    for (final app in installed) {
+      if (!app.isSystemApp || knownPackageTokens.values.contains(app.packageName)) {
+        _labelToPackage[app.displayName] = app.packageName;
+        labels.add(app.displayName);
+      }
+    }
+    if (labels.isNotEmpty) {
+      _availableApps = labels;
+      notifyListeners();
+    }
+  }
 
   bool _isBusy = false;
   bool get isBusy => _isBusy;
@@ -41,6 +80,26 @@ class OnboardingViewModel extends ChangeNotifier {
     _isBusy = true;
     notifyListeners();
     try {
+      final oidcToken = await dependencies.oidcSignInService.signIn(provider);
+      if (oidcToken != null) {
+        try {
+          final remote = await dependencies.remoteCloudClient.exchangeOidcToken(
+            oidcToken,
+          );
+          if (remote != null) {
+            await dependencies.tokenStore.saveTokens(remote.tokens);
+            await dependencies.setCurrentUserId(remote.userId);
+            _linkedProviders = await dependencies.profileRepository
+                .setLinkedProviders(remote.linkedProviders);
+            _step = 1;
+            dependencies.syncLifecycleCoordinator.scheduleSync();
+            return;
+          }
+        } catch (_) {
+          // Fall back to local/dev session tokens when offline or pre-store.
+        }
+      }
+
       await dependencies.tokenStore.saveTokens(
         AuthTokens(
           accessToken: 'local_${provider}_access',
@@ -135,11 +194,15 @@ class OnboardingViewModel extends ChangeNotifier {
         AppPermission.appBlocking,
       );
       if (_selectedBlockedApps.isNotEmpty) {
+        final resolvedTokens = _selectedBlockedApps
+            .map((label) => _labelToPackage[label] ?? label)
+            .toList()
+          ..sort();
         await dependencies.blockRuleRepository.upsertRule(
           userId: dependencies.currentUserId,
           label: 'Focus Distractions',
           platform: 'all',
-          platformAppTokens: _selectedBlockedApps.toList()..sort(),
+          platformAppTokens: resolvedTokens,
           mode: 'focus_window',
           keepActiveOnBreak: false,
         );

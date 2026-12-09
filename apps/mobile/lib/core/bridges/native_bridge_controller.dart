@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 
 import 'package:focus_log/core/bridges/native_bridges.g.dart';
+import 'package:focus_log/core/heuristics/local_heuristics.dart';
+import 'package:focus_log/core/services/calendar_service.dart';
 import 'package:focus_log/core/services/permission_service.dart';
 import 'package:focus_log/core/services/voice_capture_service.dart';
 
@@ -16,6 +18,7 @@ abstract interface class AppShieldBridge {
   Future<void> clearFocusWindowShields({required bool keepBreakShields});
   Future<int> getShieldAttemptsCount(String ruleId);
   Future<ShieldDiagnostics?> getDiagnostics();
+  Future<List<InstalledAppInfo>> listInstalledApps();
   Future<void> openSystemSettings(String target);
 }
 
@@ -131,6 +134,20 @@ class PigeonAppShieldBridge implements AppShieldBridge {
   }
 
   @override
+  Future<List<InstalledAppInfo>> listInstalledApps() async {
+    try {
+      return await _api.listInstalledApps();
+    } on MissingPluginException {
+      return const <InstalledAppInfo>[];
+    } on PlatformException catch (err) {
+      if (_isUnregisteredChannelError(err)) {
+        return const <InstalledAppInfo>[];
+      }
+      rethrow;
+    }
+  }
+
+  @override
   Future<void> openSystemSettings(String target) async {
     try {
       await _api.openSystemSettings(target);
@@ -149,6 +166,7 @@ class InMemoryAppShieldBridge implements AppShieldBridge {
       <String, ShieldRulePayload>{};
   final Map<String, int> attemptsByRule = <String, int>{};
   final List<String> openedTargets = <String>[];
+  List<InstalledAppInfo> installedApps = <InstalledAppInfo>[];
 
   @override
   Future<void> applyShieldRules(List<ShieldRulePayload> rules) async {
@@ -195,8 +213,52 @@ class InMemoryAppShieldBridge implements AppShieldBridge {
   }
 
   @override
+  Future<List<InstalledAppInfo>> listInstalledApps() async {
+    return List<InstalledAppInfo>.unmodifiable(installedApps);
+  }
+
+  @override
   Future<void> openSystemSettings(String target) async {
     openedTargets.add(target);
+  }
+}
+
+/// Pigeon-backed OS calendar reader (Android CalendarContract / iOS EventKit)
+/// for QA-06 non-blocking conflict warnings.
+class PigeonCalendarService implements CalendarService {
+  PigeonCalendarService({CalendarApi? api}) : _api = api ?? CalendarApi();
+
+  final CalendarApi _api;
+
+  @override
+  Future<List<LocalCalendarConflict>> fetchUpcomingConflicts({
+    required DateTime start,
+    required Duration window,
+  }) async {
+    final startUtc = start.toUtc();
+    final endUtc = startUtc.add(window);
+    try {
+      final events = await _api.listUpcomingEvents(
+        startUtc.millisecondsSinceEpoch,
+        endUtc.millisecondsSinceEpoch,
+      );
+      return events
+          .map(
+            (e) => LocalCalendarConflict(
+              title: e.title,
+              startsAt: e.startsAtIso,
+              endsAt: e.endsAtIso,
+            ),
+          )
+          .toList();
+    } on MissingPluginException {
+      return const <LocalCalendarConflict>[];
+    } on PlatformException catch (err) {
+      if (_isUnregisteredChannelError(err)) {
+        return const <LocalCalendarConflict>[];
+      }
+      rethrow;
+    }
   }
 }
 

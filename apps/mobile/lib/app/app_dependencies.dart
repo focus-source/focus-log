@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:focus_log_api/focus_log_api.dart' as api;
 
+import 'package:focus_log/core/auth/oidc_sign_in_service.dart';
 import 'package:focus_log/core/auth/token_store.dart';
 import 'package:focus_log/core/bridges/native_bridge_controller.dart';
 import 'package:focus_log/core/network/auth_interceptor.dart';
@@ -19,11 +20,14 @@ import 'package:focus_log/data/repositories/interruption_repository.dart';
 import 'package:focus_log/data/repositories/open_loop_repository.dart';
 import 'package:focus_log/data/repositories/profile_repository.dart';
 import 'package:focus_log/data/sync/sync_engine.dart';
+import 'package:focus_log/data/sync/sync_lifecycle_coordinator.dart';
 
 class AppDependencies {
   AppDependencies({
     required this.db,
     required this.tokenStore,
+    required this.oidcSignInService,
+    required this.remoteCloudClient,
     required this.permissionService,
     required this.calendarService,
     required this.soundscapeService,
@@ -38,8 +42,17 @@ class AppDependencies {
     required this.breakSessionRepository,
     required this.profileRepository,
     required this.coachingRepository,
-    this.currentUserId = 'usr_local',
-  });
+    String currentUserId = 'usr_local',
+  }) : _currentUserId = _normalizeUserId(currentUserId) {
+    syncLifecycleCoordinator = SyncLifecycleCoordinator(
+      syncEngine: syncEngine,
+      tokenStore: tokenStore,
+      profileRepository: profileRepository,
+      userIdProvider: () => _currentUserId,
+    );
+  }
+
+  static String _normalizeUserId(String value) => value;
 
   static const String defaultApiBaseUrl = String.fromEnvironment(
     'FOCUS_LOG_API_URL',
@@ -87,9 +100,11 @@ class AppDependencies {
     return AppDependencies(
       db: db,
       tokenStore: tokenStore,
+      oidcSignInService: const DevOidcSignInService(),
+      remoteCloudClient: ApiRemoteCloudClient(apiClient),
       permissionService: permissionService,
-      calendarService: InMemoryCalendarService(),
-      soundscapeService: LocalSoundscapeService(),
+      calendarService: PigeonCalendarService(),
+      soundscapeService: JustAudioSoundscapeService(),
       voiceCaptureService: voiceCaptureService,
       liveTimerBridge: PigeonLiveTimerBridge(),
       appShieldBridge: shieldBridge,
@@ -119,6 +134,8 @@ class AppDependencies {
   factory AppDependencies.forTesting({
     required AppDatabase db,
     TokenStore? tokenStore,
+    OidcSignInService? oidcSignInService,
+    RemoteCloudClient? remoteCloudClient,
     AppPermissionService? permissionService,
     CalendarService? calendarService,
     SoundscapeService? soundscapeService,
@@ -143,6 +160,8 @@ class AppDependencies {
     return AppDependencies(
       db: db,
       tokenStore: resolvedTokenStore,
+      oidcSignInService: oidcSignInService ?? const DevOidcSignInService(),
+      remoteCloudClient: remoteCloudClient ?? const NoopRemoteCloudClient(),
       permissionService: resolvedPermissions,
       calendarService: resolvedCalendar,
       soundscapeService: resolvedSoundscape,
@@ -178,6 +197,8 @@ class AppDependencies {
 
   final AppDatabase db;
   final TokenStore tokenStore;
+  final OidcSignInService oidcSignInService;
+  final RemoteCloudClient remoteCloudClient;
   final AppPermissionService permissionService;
   final CalendarService calendarService;
   final SoundscapeService soundscapeService;
@@ -185,6 +206,7 @@ class AppDependencies {
   final LiveTimerBridge liveTimerBridge;
   final AppShieldBridge appShieldBridge;
   final SyncEngine syncEngine;
+  late final SyncLifecycleCoordinator syncLifecycleCoordinator;
   final FocusWindowRepository focusWindowRepository;
   final InterruptionRepository interruptionRepository;
   final OpenLoopRepository openLoopRepository;
@@ -192,9 +214,24 @@ class AppDependencies {
   final BreakSessionRepository breakSessionRepository;
   final ProfileRepository profileRepository;
   final CoachingRepository coachingRepository;
-  final String currentUserId;
+
+  String _currentUserId;
+  String get currentUserId => _currentUserId;
+
+  Future<void> hydrateSession() async {
+    final storedUserId = await profileRepository.getAuthenticatedUserId();
+    if (storedUserId != null && storedUserId.isNotEmpty) {
+      _currentUserId = storedUserId;
+    }
+  }
+
+  Future<void> setCurrentUserId(String userId) async {
+    _currentUserId = userId;
+    await profileRepository.setAuthenticatedUserId(userId);
+  }
 
   Future<void> dispose() async {
+    syncLifecycleCoordinator.detach();
     soundscapeService.dispose();
     voiceCaptureService.dispose();
     await db.close();

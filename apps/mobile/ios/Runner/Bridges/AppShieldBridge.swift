@@ -79,6 +79,11 @@ final class AppShieldBridge: AppShieldApi {
     )
   }
 
+  func listInstalledApps() async throws -> [InstalledAppInfo] {
+    // iOS uses opaque FamilyActivitySelection tokens via FamilyActivityPicker.
+    return []
+  }
+
   func openSystemSettings(target: String) throws {
     DispatchQueue.main.async {
       guard let url = URL(string: UIApplication.openSettingsURLString) else { return }

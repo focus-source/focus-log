@@ -87,6 +87,30 @@ class ShieldDiagnostics {
   bool batteryOptimizationIgnored;
 }
 
+class InstalledAppInfo {
+  InstalledAppInfo({
+    required this.packageName,
+    required this.displayName,
+    required this.isSystemApp,
+  });
+
+  String packageName;
+  String displayName;
+  bool isSystemApp;
+}
+
+class CalendarEventPayload {
+  CalendarEventPayload({
+    required this.title,
+    required this.startsAtIso,
+    required this.endsAtIso,
+  });
+
+  String title;
+  String startsAtIso;
+  String endsAtIso;
+}
+
 @HostApi()
 abstract class AudioCaptureApi {
   @async
@@ -119,7 +143,19 @@ abstract class AppShieldApi {
   @async
   ShieldDiagnostics getDiagnostics();
 
+  @async
+  List<InstalledAppInfo> listInstalledApps();
+
   void openSystemSettings(String target);
+}
+
+@HostApi()
+abstract class CalendarApi {
+  @async
+  List<CalendarEventPayload> listUpcomingEvents(
+    int startEpochMs,
+    int endEpochMs,
+  );
 }
 
 @FlutterApi()
