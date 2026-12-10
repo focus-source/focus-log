@@ -53,6 +53,41 @@ function getSafeSiteUrl(env: Env, requestUrl: string): string {
   return new URL(requestUrl).origin;
 }
 
+function resolveCanonicalRedirectUrl(requestUrl: string, siteUrl: string): string | null {
+  const req = new URL(requestUrl);
+  let canonical: URL;
+  try {
+    canonical = new URL(siteUrl);
+  } catch {
+    return null;
+  }
+
+  const reqHost = req.hostname.toLowerCase();
+  const canonicalHost = canonical.hostname.toLowerCase();
+  const isWwwVariant = reqHost === `www.${canonicalHost}`;
+  const isInsecureSameHost =
+    canonical.protocol === 'https:' && req.protocol === 'http:' && reqHost === canonicalHost;
+
+  let normalizedPath = req.pathname;
+  if (normalizedPath === '/index.html') {
+    normalizedPath = '/';
+  } else if (
+    normalizedPath.length > 1 &&
+    normalizedPath.endsWith('/') &&
+    !normalizedPath.startsWith('/api/')
+  ) {
+    normalizedPath = normalizedPath.replace(/\/+$/, '');
+  }
+
+  const pathChanged = normalizedPath !== req.pathname;
+  if (!isWwwVariant && !isInsecureSameHost && !pathChanged) {
+    return null;
+  }
+
+  const targetOrigin = isWwwVariant || isInsecureSameHost ? canonical.origin : req.origin;
+  return `${targetOrigin}${normalizedPath}${req.search}`;
+}
+
 function appendVisitorCookie(
   c: Context<{ Bindings: Env }>,
   targetingKey: string,
@@ -111,6 +146,17 @@ export function createWebApp(): Hono<{ Bindings: Env }> {
       { error: { code: 'INTERNAL_SERVER_ERROR', message: 'An unexpected error occurred.' } },
       500,
     );
+  });
+
+  app.use('*', async (c, next) => {
+    if (c.req.method === 'GET' || c.req.method === 'HEAD') {
+      const siteUrl = getSafeSiteUrl(c.env, c.req.url);
+      const redirectTo = resolveCanonicalRedirectUrl(c.req.url, siteUrl);
+      if (redirectTo) {
+        return c.redirect(redirectTo, 301);
+      }
+    }
+    await next();
   });
 
   app.get('/', (c) => renderSsrPage(c, '/'));

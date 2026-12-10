@@ -24,7 +24,17 @@ export default defineConfig(({ mode }) => {
       assets: {
         htmlHandling: 'none',
         notFoundHandling: 'none',
-        runWorkerFirst: ['/', '/privacy', '/terms', '/api/*', '/robots.txt', '/sitemap.xml'],
+        runWorkerFirst: [
+          '/',
+          '/index.html',
+          '/privacy',
+          '/privacy/',
+          '/terms',
+          '/terms/',
+          '/api/*',
+          '/robots.txt',
+          '/sitemap.xml',
+        ],
       },
       env: {
         ASSETS: bindings.assets(),
