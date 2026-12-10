@@ -104,4 +104,25 @@ describe('SSR Landing Page, SEO Metadata & Flagship UI Gating', () => {
     expect(statusBody.reason).toBe('OVERRIDE');
     expect(statusBody.waitlist_count).toBeGreaterThanOrEqual(512);
   });
+
+  it('301-redirects www, http, /index.html, and trailing-slash variants to canonical URLs', async () => {
+    const app = createWebApp();
+    const prodEnv = { ...env, SITE_URL: 'https://focus-log.com' };
+
+    const cases: Array<[string, string]> = [
+      ['https://www.focus-log.com/', 'https://focus-log.com/'],
+      ['https://www.focus-log.com/privacy?ref=gsc', 'https://focus-log.com/privacy?ref=gsc'],
+      ['https://www.focus-log.com/index.html', 'https://focus-log.com/'],
+      ['https://focus-log.com/index.html', 'https://focus-log.com/'],
+      ['https://focus-log.com/privacy/', 'https://focus-log.com/privacy'],
+      ['https://focus-log.com/terms/', 'https://focus-log.com/terms'],
+      ['http://focus-log.com/', 'https://focus-log.com/'],
+    ];
+
+    for (const [inputUrl, expectedLocation] of cases) {
+      const res = await app.request(inputUrl, {}, prodEnv);
+      expect(res.status).toBe(301);
+      expect(res.headers.get('location')).toBe(expectedLocation);
+    }
+  });
 });
