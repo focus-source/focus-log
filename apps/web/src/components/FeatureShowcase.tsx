@@ -85,6 +85,7 @@ export function FeatureShowcase() {
 
   const [intrCategory, setIntrCategory] = useState<InterruptionCategory>('call_meeting');
   const [drain, setDrain] = useState<DrainLevel>('high');
+  const [completedResets, setCompletedResets] = useState<Record<string, boolean>>({});
   const [coachStatus, setCoachStatus] = useState<'proposed' | 'applied' | 'dismissed'>('proposed');
 
   const energyAdjustMin = energy === 'low' ? -10 : energy === 'medium' ? -5 : 0;
@@ -98,15 +99,19 @@ export function FeatureShowcase() {
   const breakPrompts =
     drain === 'high'
       ? [
-          'Look 20 ft away out a window',
-          'Step outside for fresh daylight',
-          'Slow nasal exhale for 60s',
+          'Look 20 ft away out a window (4m)',
+          'Step outside for fresh daylight (5m)',
+          'Slow nasal exhale breathing reset (3m)',
         ]
       : drain === 'medium'
-        ? ['Drink a glass of water away from screen', 'Shoulder & neck stretch']
-        : ['Stand and unclench jaw', 'Look away from near screens'];
+        ? ['Drink a glass of water away from screen (3m)', 'Shoulder & neck stretch (5m)']
+        : ['Stand and unclench jaw (2m)', 'Look away from near screens (3m)'];
 
   const sample = INTERRUPTION_SAMPLES[intrCategory];
+
+  function toggleReset(prompt: string) {
+    setCompletedResets((prev) => ({ ...prev, [prompt]: !prev[prompt] }));
+  }
 
   return (
     <section
@@ -115,16 +120,16 @@ export function FeatureShowcase() {
       className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24"
     >
       <div className="max-w-2xl">
-        <p className="text-xs font-semibold uppercase tracking-widest text-[#244B41]">
+        <p className="text-xs font-semibold uppercase tracking-widest text-[var(--moss-container-ink)]">
           How Focus Log Works
         </p>
         <h2
           id="how-it-works-heading"
-          className="font-display mt-3 text-3xl font-medium text-[#1C1917] sm:text-4xl"
+          className="font-display mt-3 text-3xl font-medium text-[var(--ink-primary)] sm:text-4xl"
         >
           Wedge features designed around real human interruptions.
         </h2>
-        <p className="mt-3 text-base text-[#57534E]">
+        <p className="mt-3 text-base text-[var(--ink-secondary)]">
           Most blockers lock apps and leave you guessing after a walk-up call or stray thought
           breaks your streak. Focus Log adapts blocks to your capacity and captures every
           interruption cleanly.
@@ -133,25 +138,25 @@ export function FeatureShowcase() {
 
       <div className="mt-10 grid gap-6 lg:grid-cols-2">
         {/* Card 1: Adaptive Focus Windows & App Shielding */}
-        <article className="paper-card rounded-3xl p-6 sm:p-7">
+        <article className="paper-card paper-card-hover rounded-3xl p-6 sm:p-7">
           <div className="flex items-center justify-between gap-2">
-            <span className="rounded-full bg-[#E6F0EC] px-3 py-1 text-xs font-semibold text-[#244B41]">
+            <span className="rounded-full bg-[var(--moss-100)] px-3 py-1 text-xs font-semibold text-[var(--moss-container-ink)]">
               1 · Adaptive Windows &amp; App Shielding
             </span>
-            <span className="font-mono-num text-xs font-semibold text-[#57534E]">
+            <span className="font-mono-num text-xs font-semibold text-[var(--ink-secondary)]">
               {computedFocusMin}m / {computedBreakMin}m
             </span>
           </div>
 
-          <h3 className="font-display mt-4 text-2xl font-medium text-[#1C1917]">
+          <h3 className="font-display mt-4 text-2xl font-medium text-[var(--ink-primary)]">
             Task-to-objective sizing with one-tap overrides
           </h3>
-          <p className="mt-1.5 text-sm text-[#57534E]">
+          <p className="mt-1.5 text-sm text-[var(--ink-secondary)]">
             Tune windows to cognitive load and current energy, schedule standalone timed app blocks,
             and keep or lift shields on breaks with one toggle.
           </p>
 
-          <div className="mt-5 rounded-2xl border border-[#E6E0D5] bg-[#FAF8F4] p-4">
+          <div className="mt-5 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-paper)] p-4">
             <div
               className="flex flex-wrap gap-1.5"
               role="group"
@@ -165,10 +170,10 @@ export function FeatureShowcase() {
                     setLoad(key);
                     setFocusDeltaMin(0);
                   }}
-                  className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`min-h-[36px] rounded-xl px-3 py-1.5 text-xs font-semibold transition-all ${
                     load === key
-                      ? 'bg-[#244B41] text-[#FAF8F4]'
-                      : 'border border-[#E6E0D5] bg-white text-[#57534E] hover:bg-[#F2EDE4]'
+                      ? 'bg-[var(--moss-700)] text-[var(--moss-ink)]'
+                      : 'border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:bg-[var(--bg-sand)]'
                   }`}
                 >
                   {LOAD_LABELS[key].label}
@@ -178,16 +183,16 @@ export function FeatureShowcase() {
 
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-1.5" role="group" aria-label="Current energy">
-                <span className="text-xs font-medium text-[#57534E]">Energy:</span>
+                <span className="text-xs font-medium text-[var(--ink-secondary)]">Energy:</span>
                 {(['low', 'medium', 'high'] as EnergyLevel[]).map((lvl) => (
                   <button
                     key={lvl}
                     type="button"
                     onClick={() => setEnergy(lvl)}
-                    className={`rounded-md px-2 py-1 text-xs font-semibold capitalize ${
+                    className={`min-h-[32px] rounded-lg px-2.5 py-1 text-xs font-semibold capitalize transition-colors ${
                       energy === lvl
-                        ? 'bg-[#1C1917] text-white'
-                        : 'border border-[#E6E0D5] bg-white text-[#57534E]'
+                        ? 'bg-[var(--ink-primary)] text-[var(--bg-surface)]'
+                        : 'border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:bg-[var(--bg-sand)]'
                     }`}
                   >
                     {lvl}
@@ -199,31 +204,33 @@ export function FeatureShowcase() {
                 <button
                   type="button"
                   onClick={() => setFocusDeltaMin((d) => Math.max(-20, d - 5))}
-                  className="rounded-md border border-[#E6E0D5] bg-white px-2.5 py-1 text-xs font-semibold text-[#1C1917] hover:bg-[#F2EDE4]"
+                  className="font-mono-num min-h-[32px] rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:bg-[var(--bg-sand)]"
                 >
                   -5m
                 </button>
                 <button
                   type="button"
                   onClick={() => setFocusDeltaMin((d) => Math.min(20, d + 5))}
-                  className="rounded-md border border-[#E6E0D5] bg-white px-2.5 py-1 text-xs font-semibold text-[#1C1917] hover:bg-[#F2EDE4]"
+                  className="font-mono-num min-h-[32px] rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:bg-[var(--bg-sand)]"
                 >
                   +5m
                 </button>
               </div>
             </div>
 
-            <div className="mt-3 flex items-center justify-between border-t border-[#E6E0D5] pt-3 text-xs">
-              <span className="font-medium text-[#57534E]">{LOAD_LABELS[load].shields}</span>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3 text-xs">
+              <span className="font-medium text-[var(--ink-secondary)]">
+                {LOAD_LABELS[load].shields}
+              </span>
               <button
                 type="button"
                 role="switch"
                 aria-checked={keepOnBreak}
                 onClick={() => setKeepOnBreak((prev) => !prev)}
-                className={`rounded-full px-2.5 py-1 font-semibold transition-colors ${
+                className={`min-h-[32px] rounded-full px-3 py-1 font-semibold transition-colors ${
                   keepOnBreak
-                    ? 'bg-[#244B41] text-white'
-                    : 'border border-[#D8D0C3] bg-white text-[#57534E]'
+                    ? 'bg-[var(--moss-700)] text-[var(--moss-ink)]'
+                    : 'border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-secondary)]'
                 }`}
               >
                 Break shields: {keepOnBreak ? 'Keep On' : 'Auto-Lift'}
@@ -233,25 +240,25 @@ export function FeatureShowcase() {
         </article>
 
         {/* Card 2: <300ms Voice Interruption & Open-Loop Engine */}
-        <article className="paper-card rounded-3xl p-6 sm:p-7">
+        <article className="paper-card paper-card-hover rounded-3xl p-6 sm:p-7">
           <div className="flex items-center justify-between gap-2">
-            <span className="rounded-full bg-[#FBECE3] px-3 py-1 text-xs font-semibold text-[#A25529]">
+            <span className="rounded-full bg-[var(--terracotta-100)] px-3 py-1 text-xs font-semibold text-[var(--terracotta-container-ink)]">
               2 · &lt;300 ms Voice &amp; Open-Loop Engine
             </span>
-            <span className="font-mono-num text-xs font-semibold text-[#A25529]">
+            <span className="font-mono-num text-xs font-semibold text-[var(--terracotta-700)]">
               Zero typing needed
             </span>
           </div>
 
-          <h3 className="font-display mt-4 text-2xl font-medium text-[#1C1917]">
+          <h3 className="font-display mt-4 text-2xl font-medium text-[var(--ink-primary)]">
             Categorize distractions, extract loops &amp; re-enter cleanly
           </h3>
-          <p className="mt-1.5 text-sm text-[#57534E]">
+          <p className="mt-1.5 text-sm text-[var(--ink-secondary)]">
             Pre-warmed native voice capture starts in under 300 ms, auto-stops on silence, sorts
             real-world interruptions, and generates a crisp Re-Entry Brief.
           </p>
 
-          <div className="mt-5 rounded-2xl border border-[#E6E0D5] bg-[#FAF8F4] p-4">
+          <div className="mt-5 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-paper)] p-4">
             <div
               className="flex flex-wrap gap-1.5"
               role="tablist"
@@ -264,10 +271,10 @@ export function FeatureShowcase() {
                   role="tab"
                   aria-selected={intrCategory === cat}
                   onClick={() => setIntrCategory(cat)}
-                  className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`min-h-[36px] rounded-xl px-3 py-1.5 text-xs font-semibold transition-all ${
                     intrCategory === cat
-                      ? 'bg-[#C26D3A] text-white'
-                      : 'border border-[#E6E0D5] bg-white text-[#57534E] hover:bg-[#F2EDE4]'
+                      ? 'bg-[var(--terracotta-700)] text-[var(--terracotta-ink)]'
+                      : 'border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:bg-[var(--bg-sand)]'
                   }`}
                 >
                   {INTERRUPTION_SAMPLES[cat].label}
@@ -276,18 +283,18 @@ export function FeatureShowcase() {
             </div>
 
             <div className="mt-3 space-y-2.5 text-xs">
-              <p className="rounded-xl border border-[#E6E0D5] bg-white p-3 italic text-[#1C1917]">
+              <p className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3 italic text-[var(--ink-primary)]">
                 {sample.quote}
               </p>
               <div className="grid gap-2 sm:grid-cols-2">
-                <div className="rounded-xl border border-[#D6E2DC] bg-[#F4F8F6] p-3">
-                  <span className="font-semibold text-[#244B41]">Open Loop</span>
-                  <p className="mt-1 font-medium text-[#1C1917]">{sample.todo}</p>
-                  <p className="mt-0.5 text-[#57534E]">{sample.dueHint}</p>
+                <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--moss-100)]/60 p-3">
+                  <span className="font-semibold text-[var(--moss-container-ink)]">Open Loop</span>
+                  <p className="mt-1 font-medium text-[var(--ink-primary)]">{sample.todo}</p>
+                  <p className="mt-0.5 text-[var(--ink-secondary)]">{sample.dueHint}</p>
                 </div>
-                <div className="rounded-xl border border-[#E6E0D5] bg-white p-3">
-                  <span className="font-semibold text-[#57534E]">Re-Entry Brief</span>
-                  <p className="mt-1 text-[#1C1917]">{sample.brief}</p>
+                <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3">
+                  <span className="font-semibold text-[var(--ink-secondary)]">Re-Entry Brief</span>
+                  <p className="mt-1 text-[var(--ink-primary)]">{sample.brief}</p>
                 </div>
               </div>
             </div>
@@ -295,27 +302,27 @@ export function FeatureShowcase() {
         </article>
 
         {/* Card 3: Non-Screen Restorative Break Coach */}
-        <article className="paper-card rounded-3xl p-6 sm:p-7">
+        <article className="paper-card paper-card-hover rounded-3xl p-6 sm:p-7">
           <div className="flex items-center justify-between gap-2">
-            <span className="rounded-full bg-[#E6F0EC] px-3 py-1 text-xs font-semibold text-[#244B41]">
+            <span className="rounded-full bg-[var(--olive-100)] px-3 py-1 text-xs font-semibold text-[var(--olive-container-ink)]">
               3 · Restorative Break Coach
             </span>
-            <span className="font-mono-num text-xs font-semibold text-[#244B41]">
+            <span className="font-mono-num text-xs font-semibold text-[var(--olive-container-ink)]">
               {breakDurationMin}m reset
             </span>
           </div>
 
-          <h3 className="font-display mt-4 text-2xl font-medium text-[#1C1917]">
+          <h3 className="font-display mt-4 text-2xl font-medium text-[var(--ink-primary)]">
             Recover directed attention—not doomscrolling fatigue
           </h3>
-          <p className="mt-1.5 text-sm text-[#57534E]">
+          <p className="mt-1.5 text-sm text-[var(--ink-secondary)]">
             Breaks scale with mental drain and pair physical, low-stimulation reset prompts with
             gentle anti-scroll nudges instead of passive social feeds.
           </p>
 
-          <div className="mt-5 rounded-2xl border border-[#E6E0D5] bg-[#FAF8F4] p-4">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-[#57534E]">
+          <div className="mt-5 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-paper)] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-medium text-[var(--ink-secondary)]">
                 How draining was this block?
               </span>
               <div className="flex gap-1.5">
@@ -324,10 +331,10 @@ export function FeatureShowcase() {
                     key={lvl}
                     type="button"
                     onClick={() => setDrain(lvl)}
-                    className={`rounded-lg px-2.5 py-1 text-xs font-semibold capitalize ${
+                    className={`min-h-[32px] rounded-lg px-2.5 py-1 text-xs font-semibold capitalize transition-colors ${
                       drain === lvl
-                        ? 'bg-[#244B41] text-white'
-                        : 'border border-[#E6E0D5] bg-white text-[#57534E]'
+                        ? 'bg-[var(--olive-700)] text-[var(--olive-ink)]'
+                        : 'border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:bg-[var(--bg-sand)]'
                     }`}
                   >
                     {lvl}
@@ -337,18 +344,38 @@ export function FeatureShowcase() {
             </div>
 
             <ul className="mt-3 space-y-1.5">
-              {breakPrompts.map((prompt) => (
-                <li
-                  key={prompt}
-                  className="flex items-center gap-2 rounded-lg border border-[#E6E0D5] bg-white px-3 py-2 text-xs font-medium text-[#1C1917]"
-                >
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#2E5E52]" />
-                  {prompt}
-                </li>
-              ))}
+              {breakPrompts.map((prompt) => {
+                const checked = Boolean(completedResets[prompt]);
+                return (
+                  <li key={prompt}>
+                    <button
+                      type="button"
+                      onClick={() => toggleReset(prompt)}
+                      aria-pressed={checked}
+                      className={`flex w-full items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-xs font-medium transition-all ${
+                        checked
+                          ? 'border-[var(--olive-700)] bg-[var(--olive-100)]/60 text-[var(--ink-muted)] line-through'
+                          : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--border-strong)]'
+                      }`}
+                    >
+                      <span
+                        className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border text-[10px] font-bold ${
+                          checked
+                            ? 'border-[var(--olive-700)] bg-[var(--olive-700)] text-[var(--olive-ink)]'
+                            : 'border-[var(--border-strong)] bg-transparent'
+                        }`}
+                        aria-hidden="true"
+                      >
+                        {checked ? '✓' : ''}
+                      </span>
+                      <span>{prompt}</span>
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
 
-            <p className="mt-3 rounded-xl border border-[#F3D2BE] bg-[#FBECE3] px-3 py-2 text-xs text-[#A25529]">
+            <p className="mt-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--terracotta-100)] px-3 py-2.5 text-xs text-[var(--terracotta-container-ink)]">
               <strong>Anti-scroll nudge:</strong> Skip short-form feeds for {breakDurationMin}{' '}
               minutes so directed attention actually resets before the next window.
             </p>
@@ -356,52 +383,60 @@ export function FeatureShowcase() {
         </article>
 
         {/* Card 4: Cadence Insights & Effectiveness Coaching */}
-        <article className="paper-card rounded-3xl p-6 sm:p-7">
+        <article className="paper-card paper-card-hover rounded-3xl p-6 sm:p-7">
           <div className="flex items-center justify-between gap-2">
-            <span className="rounded-full bg-[#F2EDE4] px-3 py-1 text-xs font-semibold text-[#1C1917]">
+            <span className="rounded-full bg-[var(--bg-sand)] px-3 py-1 text-xs font-semibold text-[var(--ink-primary)]">
               4 · Cadence Insights &amp; Coaching
             </span>
-            <span className="text-xs font-medium text-[#57534E]">Reversible · Data-grounded</span>
+            <span className="text-xs font-medium text-[var(--ink-secondary)]">
+              Reversible · Data-grounded
+            </span>
           </div>
 
-          <h3 className="font-display mt-4 text-2xl font-medium text-[#1C1917]">
+          <h3 className="font-display mt-4 text-2xl font-medium text-[var(--ink-primary)]">
             Discover when focus holds—and where interruptions cluster
           </h3>
-          <p className="mt-1.5 text-sm text-[#57534E]">
+          <p className="mt-1.5 text-sm text-[var(--ink-secondary)]">
             Compare shielded vs. unshielded completion rates across hours and act on grounded,
             one-tap coaching suggestions with full user control.
           </p>
 
-          <div className="mt-5 rounded-2xl border border-[#E6E0D5] bg-[#FAF8F4] p-4">
-            <div className="flex items-end justify-between gap-2 border-b border-[#E6E0D5] pb-3">
+          <div className="mt-5 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-paper)] p-4">
+            <div className="flex items-end justify-between gap-2 border-b border-[var(--border-hairline)] pb-3">
               {HOURLY_BARS.map((bar) => (
-                <div key={bar.hour} className="flex flex-1 flex-col items-center gap-1.5">
+                <div
+                  key={bar.hour}
+                  className="group flex flex-1 flex-col items-center gap-1.5"
+                  title={`${bar.hour}: ${bar.focus}% focus, ${bar.interruptions} interruptions`}
+                >
                   <div className="flex h-16 w-full items-end justify-center">
                     <div
                       style={{ height: `${bar.focus}%` }}
-                      className={`w-6 rounded-t-md ${
-                        bar.interruptions >= 3 ? 'bg-[#C26D3A]' : 'bg-[#2E5E52]'
+                      className={`w-7 rounded-t-lg transition-all duration-300 group-hover:opacity-85 ${
+                        bar.interruptions >= 3
+                          ? 'bg-[var(--terracotta-700)]'
+                          : 'bg-[var(--moss-700)]'
                       }`}
                     />
                   </div>
-                  <span className="font-mono-num text-[11px] font-medium text-[#57534E]">
+                  <span className="font-mono-num text-[11px] font-medium text-[var(--ink-secondary)]">
                     {bar.hour}
                   </span>
                 </div>
               ))}
             </div>
 
-            <div className="mt-3 rounded-xl border border-[#E6E0D5] bg-white p-3.5">
+            <div className="mt-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-xs font-semibold text-[#1C1917]">
+                  <p className="text-xs font-semibold text-[var(--ink-primary)]">
                     Protect 2:00 PM–3:30 PM with a timed shield interval
                   </p>
-                  <p className="mt-0.5 text-xs text-[#57534E]">
+                  <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
                     4 interruptions clustered at 2 PM across 3 unshielded blocks.
                   </p>
                 </div>
-                <span className="font-mono-num rounded bg-[#F2EDE4] px-2 py-0.5 text-[11px] font-semibold uppercase text-[#57534E]">
+                <span className="font-mono-num rounded-md bg-[var(--bg-sand)] px-2 py-0.5 text-[11px] font-semibold uppercase text-[var(--ink-secondary)]">
                   {coachStatus}
                 </span>
               </div>
@@ -412,14 +447,14 @@ export function FeatureShowcase() {
                     <button
                       type="button"
                       onClick={() => setCoachStatus('applied')}
-                      className="rounded-lg bg-[#244B41] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1B3A32]"
+                      className="btn-moss min-h-[36px] rounded-xl px-3.5 py-1.5 text-xs font-semibold"
                     >
                       Apply Timed Rule
                     </button>
                     <button
                       type="button"
                       onClick={() => setCoachStatus('dismissed')}
-                      className="rounded-lg border border-[#E6E0D5] bg-[#FAF8F4] px-3 py-1.5 text-xs font-semibold text-[#57534E] hover:bg-[#F2EDE4]"
+                      className="min-h-[36px] rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-paper)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink-secondary)] hover:bg-[var(--bg-sand)]"
                     >
                       Dismiss
                     </button>
@@ -428,7 +463,7 @@ export function FeatureShowcase() {
                   <button
                     type="button"
                     onClick={() => setCoachStatus('proposed')}
-                    className="rounded-lg border border-[#E6E0D5] bg-[#FAF8F4] px-3 py-1.5 text-xs font-semibold text-[#1C1917]"
+                    className="min-h-[36px] rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-paper)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-sand)]"
                   >
                     Reset suggestion
                   </button>
