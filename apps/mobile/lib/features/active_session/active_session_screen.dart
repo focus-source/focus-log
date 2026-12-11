@@ -1,10 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:focus_log/app/app_dependencies.dart';
+import 'package:focus_log/app/theme.dart';
 import 'package:focus_log/core/bridges/native_bridge_controller.dart';
 import 'package:focus_log/core/services/soundscape_service.dart';
+import 'package:focus_log/core/ui/earth_components.dart';
 import 'package:focus_log/data/db/app_database.dart';
 import 'package:focus_log/features/active_session/active_session_view_model.dart';
 import 'package:focus_log/features/break_coach/break_coach_screen.dart';
@@ -72,38 +75,53 @@ class _ActiveSessionScreenState extends State<ActiveSessionScreen> {
     await showModalBottomSheet<void>(
       context: context,
       builder: (BuildContext sheetContext) {
+        final p = FocusLogPalette.of(sheetContext);
         return ListenableBuilder(
           listenable: widget.dependencies.soundscapeService,
           builder: (BuildContext context, _) {
             return SafeArea(
               child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                  const ListTile(
-                    title: Text('Ambient Focus Soundscape'),
-                    subtitle: Text(
-                      'Optional low-distraction audio for deep blocks',
-                    ),
-                  ),
-                  for (final AmbientSoundscape option
-                      in AmbientSoundscape.values)
-                    ListTile(
-                      leading: Icon(
-                        _vm.activeSoundscape == option
-                            ? Icons.radio_button_checked
-                            : Icons.radio_button_off,
+                    Container(
+                      width: 38,
+                      height: 4,
+                      margin: const EdgeInsets.only(bottom: 10),
+                      decoration: BoxDecoration(
+                        color: p.borderStrong,
+                        borderRadius: BorderRadius.circular(99),
                       ),
-                      title: Text(option.label),
-                      subtitle: Text(option.subtitle),
-                      onTap: () async {
-                        await _vm.selectSoundscape(option);
-                        if (sheetContext.mounted) {
-                          Navigator.of(sheetContext).pop();
-                        }
-                      },
                     ),
-                ],
+                    const ListTile(
+                      title: Text('Ambient Focus Soundscape'),
+                      subtitle: Text(
+                        'Optional low-distraction audio for deep blocks',
+                      ),
+                    ),
+                    for (final AmbientSoundscape option
+                        in AmbientSoundscape.values)
+                      ListTile(
+                        leading: Icon(
+                          _vm.activeSoundscape == option
+                              ? Icons.radio_button_checked
+                              : Icons.radio_button_off,
+                          color: _vm.activeSoundscape == option
+                              ? p.moss
+                              : p.inkMuted,
+                        ),
+                        title: Text(option.label),
+                        subtitle: Text(option.subtitle),
+                        onTap: () async {
+                          HapticFeedback.selectionClick();
+                          await _vm.selectSoundscape(option);
+                          if (sheetContext.mounted) {
+                            Navigator.of(sheetContext).pop();
+                          }
+                        },
+                      ),
+                  ],
                 ),
               ),
             );
@@ -118,6 +136,7 @@ class _ActiveSessionScreenState extends State<ActiveSessionScreen> {
       return;
     }
     _interruptionSheetOpen = true;
+    HapticFeedback.mediumImpact();
     _vm.pauseForInterruption();
     InterruptionOutcome? outcome;
     try {
@@ -148,8 +167,8 @@ class _ActiveSessionScreenState extends State<ActiveSessionScreen> {
         return;
       }
       await Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(
-          builder: (_) => BreakCoachScreen(
+        earthPageRoute<void>(
+          (_) => BreakCoachScreen(
             dependencies: widget.dependencies,
             window: finished,
             interruptionCount: _vm.interruptionCount + 1,
@@ -166,13 +185,14 @@ class _ActiveSessionScreenState extends State<ActiveSessionScreen> {
   }
 
   Future<void> _handleComplete() async {
+    HapticFeedback.lightImpact();
     final finished = await _vm.finishWindow(status: 'completed');
     if (!mounted) {
       return;
     }
     await Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(
-        builder: (_) => BreakCoachScreen(
+      earthPageRoute<void>(
+        (_) => BreakCoachScreen(
           dependencies: widget.dependencies,
           window: finished,
           interruptionCount: _vm.interruptionCount,
@@ -184,6 +204,11 @@ class _ActiveSessionScreenState extends State<ActiveSessionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final p = FocusLogPalette.of(context);
+    final plannedTotal = widget.window.suggestedFocusSec > 0
+        ? widget.window.suggestedFocusSec
+        : 1;
+
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -197,9 +222,24 @@ class _ActiveSessionScreenState extends State<ActiveSessionScreen> {
             final shieldText = widget.window.blocklistEnabled
                 ? 'Shield Active'
                 : 'Shields Off';
-            return Text('${_vm.loadBadge} · $shieldText');
+            return Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: p.mossContainer,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                '${_vm.loadBadge} · $shieldText',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: p.mossOnContainer,
+                ),
+              ),
+            );
           },
         ),
+        centerTitle: true,
         actions: <Widget>[
           ListenableBuilder(
             listenable: _vm,
@@ -226,46 +266,110 @@ class _ActiveSessionScreenState extends State<ActiveSessionScreen> {
         child: ListenableBuilder(
           listenable: _vm,
           builder: (BuildContext context, _) {
+            final progress = (_vm.remainingSec / plannedTotal).clamp(0.0, 1.0);
             return Padding(
               padding: const EdgeInsets.all(24),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  Text(
-                    widget.window.aiSuggestedObjective ??
-                        widget.window.taskTitle,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
                   Column(
                     children: <Widget>[
-                      Text(
-                        _formatClock(_vm.remainingSec),
-                        key: const Key('active_timer_clock'),
-                        style: Theme.of(context).textTheme.displayLarge,
-                      ),
+                      const EarthSectionLabel('Active Objective'),
                       const SizedBox(height: 8),
                       Text(
-                        _vm.isPaused ? 'paused' : 'remaining',
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        widget.window.blocklistEnabled
-                            ? (widget.keepBlocklistOnBreak
-                                  ? 'Shielded · Stays active on break'
-                                  : 'Shielded · Auto-lifts at break')
-                            : 'No app shields active',
-                        style: Theme.of(context).textTheme.bodySmall,
+                        widget.window.aiSuggestedObjective ??
+                            widget.window.taskTitle,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.headlineSmall,
                       ),
                     ],
                   ),
+
+                  // Breathing Focus Ring Hero
+                  Column(
+                    children: <Widget>[
+                      Semantics(
+                        liveRegion: true,
+                        label:
+                            '${_formatClock(_vm.remainingSec)} ${_vm.isPaused ? 'paused' : 'remaining'}',
+                        child: BreathingFocusRing(
+                          progress: progress,
+                          paused: _vm.isPaused,
+                          accentColor: _vm.isPaused ? p.terracotta : p.moss,
+                          haloColor: _vm.isPaused
+                              ? p.terracottaContainer
+                              : p.mossContainer,
+                          centerChild: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              Text(
+                                _formatClock(_vm.remainingSec),
+                                key: const Key('active_timer_clock'),
+                                style: Theme.of(context).textTheme.displayLarge,
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                _vm.isPaused ? 'paused' : 'remaining',
+                                style: Theme.of(context).textTheme.bodyMedium
+                                    ?.copyWith(color: p.inkMuted),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: p.recessed,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: p.borderHairline),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Icon(
+                              widget.window.blocklistEnabled
+                                  ? Icons.shield
+                                  : Icons.shield_outlined,
+                              size: 15,
+                              color: widget.window.blocklistEnabled
+                                  ? p.moss
+                                  : p.inkMuted,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              widget.window.blocklistEnabled
+                                  ? (widget.keepBlocklistOnBreak
+                                        ? 'Shielded · Stays active on break'
+                                        : 'Shielded · Auto-lifts at break')
+                                  : 'No app shields active',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  // Terracotta <300 ms voice capture CTA + non-punitive exit
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
                       FilledButton.icon(
                         key: const Key('got_interrupted_btn'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: p.terracotta,
+                          foregroundColor: p.terracottaOn,
+                          minimumSize: const Size(48, 56),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                        ),
                         onPressed: _handleInterrupted,
                         icon: const Icon(Icons.mic),
                         label: const Text('I Got Interrupted'),

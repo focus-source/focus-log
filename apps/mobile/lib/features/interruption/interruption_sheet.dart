@@ -1,6 +1,9 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:focus_log/app/app_dependencies.dart';
+import 'package:focus_log/app/theme.dart';
+import 'package:focus_log/core/ui/earth_components.dart';
 import 'package:focus_log/data/db/app_database.dart';
 import 'package:focus_log/features/interruption/interruption_view_model.dart';
 
@@ -72,42 +75,99 @@ class _InterruptionSheetState extends State<InterruptionSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final p = FocusLogPalette.of(context);
     return Padding(
       padding: EdgeInsets.only(
         left: 20,
         right: 20,
-        top: 20,
+        top: 14,
         bottom: MediaQuery.of(context).viewInsets.bottom + 24,
       ),
       child: SingleChildScrollView(
-        child: ListenableBuilder(
-          listenable: _vm,
-          builder: (BuildContext context, _) {
-            return switch (_vm.stage) {
-              InterruptionStage.capturing => _buildCapturing(context),
-              InterruptionStage.micDeniedFallback => _buildMicDeniedFallback(
-                context,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Container(
+              width: 40,
+              height: 4,
+              margin: const EdgeInsets.only(bottom: 16),
+              decoration: BoxDecoration(
+                color: p.borderStrong,
+                borderRadius: BorderRadius.circular(99),
               ),
-              InterruptionStage.parsedBrief => _buildParsedBrief(context),
-            };
-          },
+            ),
+            ListenableBuilder(
+              listenable: _vm,
+              builder: (BuildContext context, _) {
+                final child = switch (_vm.stage) {
+                  InterruptionStage.capturing => _buildCapturing(context),
+                  InterruptionStage.micDeniedFallback =>
+                    _buildMicDeniedFallback(context),
+                  InterruptionStage.parsedBrief => _buildParsedBrief(context),
+                };
+                return AnimatedSwitcher(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 260),
+                  child: KeyedSubtree(
+                    key: ValueKey<InterruptionStage>(_vm.stage),
+                    child: child,
+                  ),
+                );
+              },
+            ),
+          ],
         ),
       ),
     );
   }
 
   Widget _buildCapturing(BuildContext context) {
+    final p = FocusLogPalette.of(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Text(
-          'Focus Paused · Interruption Timer: ${_formatClock(_vm.interruptionElapsedSec)}',
-          style: Theme.of(context).textTheme.titleMedium,
+        Row(
+          children: <Widget>[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: p.terracottaContainer,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                'Focus Paused · Interruption Timer: ${_formatClock(_vm.interruptionElapsedSec)}',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: p.terracottaOnContainer,
+                  fontFeatures: FocusLogTheme.tabularFigures,
+                ),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 12),
-        const Text('Listening... say what broke focus & any next step'),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
+        EarthCard(
+          backgroundColor: p.recessed,
+          padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
+          child: Column(
+            children: <Widget>[
+              const VoiceWaveformVisualizer(),
+              const SizedBox(height: 12),
+              Text(
+                'Listening... say what broke focus & any next step',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w500,
+                  color: p.inkPrimary,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
         TextField(
           key: const Key('interruption_transcript_field'),
           controller: _noteController,
@@ -115,13 +175,19 @@ class _InterruptionSheetState extends State<InterruptionSheet> {
           maxLines: 2,
           decoration: const InputDecoration(
             labelText: 'Voice transcript / quick note',
-            border: OutlineInputBorder(),
           ),
         ),
         const SizedBox(height: 16),
         FilledButton.icon(
           key: const Key('stop_interruption_capture_btn'),
-          onPressed: () => _vm.finishCaptureAndParse(),
+          style: FilledButton.styleFrom(
+            backgroundColor: p.terracotta,
+            foregroundColor: p.terracottaOn,
+          ),
+          onPressed: () {
+            HapticFeedback.mediumImpact();
+            _vm.finishCaptureAndParse();
+          },
           icon: const Icon(Icons.stop_circle_outlined),
           label: const Text('Tap to Stop / Done'),
         ),
@@ -136,17 +202,21 @@ class _InterruptionSheetState extends State<InterruptionSheet> {
   }
 
   Widget _buildMicDeniedFallback(BuildContext context) {
+    final p = FocusLogPalette.of(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Text(
           'Focus Paused · Interruption Timer: ${_formatClock(_vm.interruptionElapsedSec)}',
-          style: Theme.of(context).textTheme.titleMedium,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            fontFeatures: FocusLogTheme.tabularFigures,
+          ),
         ),
         const SizedBox(height: 8),
-        const Text(
+        Text(
           'Microphone permission is off. Log via text or category tap, or enable mic access in OS Settings.',
+          style: Theme.of(context).textTheme.bodyMedium,
         ),
         const SizedBox(height: 12),
         TextField(
@@ -156,7 +226,6 @@ class _InterruptionSheetState extends State<InterruptionSheet> {
           maxLines: 2,
           decoration: const InputDecoration(
             labelText: 'What interrupted focus?',
-            border: OutlineInputBorder(),
           ),
         ),
         const SizedBox(height: 12),
@@ -168,7 +237,10 @@ class _InterruptionSheetState extends State<InterruptionSheet> {
                 ((String, String) item) => ChoiceChip(
                   label: Text(item.$2),
                   selected: _vm.selectedCategory == item.$1,
-                  onSelected: (_) => _vm.setSelectedCategory(item.$1),
+                  onSelected: (_) {
+                    HapticFeedback.selectionClick();
+                    _vm.setSelectedCategory(item.$1);
+                  },
                 ),
               )
               .toList(),
@@ -186,7 +258,14 @@ class _InterruptionSheetState extends State<InterruptionSheet> {
             Expanded(
               child: FilledButton(
                 key: const Key('log_fallback_interruption_btn'),
-                onPressed: () => _vm.finishCaptureAndParse(),
+                style: FilledButton.styleFrom(
+                  backgroundColor: p.moss,
+                  foregroundColor: p.mossOn,
+                ),
+                onPressed: () {
+                  HapticFeedback.mediumImpact();
+                  _vm.finishCaptureAndParse();
+                },
                 child: const Text('Log Interruption'),
               ),
             ),
@@ -197,45 +276,105 @@ class _InterruptionSheetState extends State<InterruptionSheet> {
   }
 
   Widget _buildParsedBrief(BuildContext context) {
+    final p = FocusLogPalette.of(context);
     final recorded = _vm.recorded!;
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Text(
-          'Interruption Logged (${_formatClock(_vm.interruptionElapsedSec)})',
-          style: Theme.of(context).textTheme.titleMedium,
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                'Interruption Logged (${_formatClock(_vm.interruptionElapsedSec)})',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontFeatures: FocusLogTheme.tabularFigures,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: p.terracottaContainer,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                _categoryLabel(_vm.selectedCategory),
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: p.terracottaOnContainer,
+                ),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 8),
-        Text('Category: ${_categoryLabel(_vm.selectedCategory)}'),
-        const SizedBox(height: 4),
-        Text('Summary: "${recorded.interruptionLog.aiSummary ?? ''}"'),
+        Text(
+          'Category: ${_categoryLabel(_vm.selectedCategory)}',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Summary: "${recorded.interruptionLog.aiSummary ?? ''}"',
+          style: Theme.of(context).textTheme.bodyLarge,
+        ),
         if (recorded.createdOpenLoops.isNotEmpty) ...<Widget>[
           const SizedBox(height: 12),
-          Text(
-            'Saved to Open Loops:',
-            style: Theme.of(context).textTheme.titleSmall,
-          ),
-          const SizedBox(height: 4),
-          for (final OpenLoop loop in recorded.createdOpenLoops)
-            Text('• ${loop.title}'),
-        ],
-        const SizedBox(height: 12),
-        Card(
-          color: Theme.of(context).colorScheme.primaryContainer,
-          child: Padding(
+          EarthCard(
+            backgroundColor: p.recessed,
             padding: const EdgeInsets.all(12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  'Re-Entry Brief',
-                  style: Theme.of(context).textTheme.titleSmall,
+                  'Saved to Open Loops:',
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    color: p.mossOnContainer,
+                  ),
                 ),
-                const SizedBox(height: 4),
-                Text(recorded.reentryBrief),
+                const SizedBox(height: 6),
+                for (final OpenLoop loop in recorded.createdOpenLoops)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text(
+                      '• ${loop.title}',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: p.inkPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
               ],
             ),
+          ),
+        ],
+        const SizedBox(height: 12),
+        EarthCard(
+          backgroundColor: p.mossContainer,
+          borderColor: p.moss.withValues(alpha: 0.3),
+          leftAccentColor: p.moss,
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                'Re-Entry Brief',
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  color: p.mossOnContainer,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                recorded.reentryBrief,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: p.mossOnContainer,
+                ),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 16),
@@ -244,9 +383,10 @@ class _InterruptionSheetState extends State<InterruptionSheet> {
             Expanded(
               child: OutlinedButton(
                 key: const Key('end_take_break_btn'),
-                onPressed: () => Navigator.of(
-                  context,
-                ).pop(InterruptionOutcome.endTakeBreak),
+                onPressed: () {
+                  HapticFeedback.lightImpact();
+                  Navigator.of(context).pop(InterruptionOutcome.endTakeBreak);
+                },
                 child: const Text('End / Take Break'),
               ),
             ),
@@ -254,9 +394,10 @@ class _InterruptionSheetState extends State<InterruptionSheet> {
             Expanded(
               child: FilledButton(
                 key: const Key('resume_focus_btn'),
-                onPressed: () => Navigator.of(
-                  context,
-                ).pop(InterruptionOutcome.resumeFocus),
+                onPressed: () {
+                  HapticFeedback.mediumImpact();
+                  Navigator.of(context).pop(InterruptionOutcome.resumeFocus);
+                },
                 child: const Text('Resume Focus'),
               ),
             ),

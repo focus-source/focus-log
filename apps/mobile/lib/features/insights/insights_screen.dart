@@ -1,5 +1,8 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:focus_log/app/theme.dart';
+import 'package:focus_log/core/ui/earth_components.dart';
 import 'package:focus_log/data/db/app_database.dart';
 import 'package:focus_log/features/insights/insights_view_model.dart';
 
@@ -37,12 +40,14 @@ class InsightsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = FocusLogPalette.of(context);
+
     return ListenableBuilder(
       listenable: viewModel,
       builder: (BuildContext context, _) {
         final summary = viewModel.summary;
         return ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
           children: <Widget>[
             Wrap(
               spacing: 8,
@@ -55,62 +60,87 @@ class InsightsScreen extends StatelessWidget {
                   ChoiceChip(
                     label: Text(label),
                     selected: viewModel.rangeDays == days,
-                    onSelected: (_) => viewModel.setRangeDays(days),
+                    onSelected: (_) {
+                      HapticFeedback.selectionClick();
+                      viewModel.setRangeDays(days);
+                    },
                   ),
               ],
             ),
             if (viewModel.statusMessage != null) ...<Widget>[
               const SizedBox(height: 12),
-              Card(
-                color: Theme.of(context).colorScheme.secondaryContainer,
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Text(viewModel.statusMessage!),
-                ),
-              ),
-            ],
-            const SizedBox(height: 12),
-            if (summary != null)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        'Focus Summary (${summary.rangeDays}d)',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Focused: ${summary.actualFocusMinutes}m / ${summary.plannedFocusMinutes}m planned',
-                      ),
-                      Text(
-                        'Windows: ${summary.windowsCompleted}/${summary.windowsStarted} completed (${(summary.completionRate * 100).round()}%) · ${summary.windowsEndedEarly} ended early',
-                      ),
-                      Text(
-                        'Interruptions: ${summary.interruptionsCount}${summary.topInterruptionCategory != null ? ' · Top trigger: ${summary.topInterruptionCategory}' : ''}',
-                      ),
-                      Text(
-                        'Shielded completion: ${(summary.shieldedCompletionRate * 100).round()}% vs Unshielded: ${(summary.unshieldedCompletionRate * 100).round()}%',
-                      ),
-                    ],
+              EarthCard(
+                backgroundColor: p.mossContainer,
+                borderColor: p.moss.withValues(alpha: 0.35),
+                padding: const EdgeInsets.all(12),
+                child: Text(
+                  viewModel.statusMessage!,
+                  style: TextStyle(
+                    color: p.mossOnContainer,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
-            const SizedBox(height: 16),
+            ],
+            const SizedBox(height: 10),
+            if (summary != null)
+              EarthCard(
+                padding: const EdgeInsets.all(12),
+                leftAccentColor: p.moss,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      'Focus Summary (${summary.rangeDays}d)',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Focused: ${summary.actualFocusMinutes}m / ${summary.plannedFocusMinutes}m planned · Windows: ${summary.windowsCompleted}/${summary.windowsStarted} (${(summary.completionRate * 100).round()}%)',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: p.inkPrimary,
+                        fontFeatures: FocusLogTheme.tabularFigures,
+                      ),
+                    ),
+                    Text(
+                      'Interruptions: ${summary.interruptionsCount}${summary.topInterruptionCategory != null ? ' · Top trigger: ${summary.topInterruptionCategory}' : ''}',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: EarthComparisonBar(
+                            label: 'Shielded',
+                            ratio: summary.shieldedCompletionRate,
+                            color: p.moss,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: EarthComparisonBar(
+                            label: 'Unshielded',
+                            ratio: summary.unshieldedCompletionRate,
+                            color: p.terracotta,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 10),
             Text(
               'Insights & Suggestions',
               style: Theme.of(context).textTheme.titleMedium,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             if (viewModel.suggestions.isEmpty)
-              const Card(
-                child: Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Text(
-                    'No coaching suggestions yet. Complete a few focus windows to unlock grounded pattern insights.',
-                  ),
+              EarthCard(
+                backgroundColor: p.recessed,
+                padding: const EdgeInsets.all(18),
+                child: const Text(
+                  'No coaching suggestions yet. Complete a few focus windows to unlock grounded pattern insights.',
                 ),
               )
             else
@@ -159,61 +189,68 @@ class InsightsScreen extends StatelessWidget {
   }
 
   Widget _buildSuggestionCard(BuildContext context, CoachingSuggestion sug) {
+    final p = FocusLogPalette.of(context);
     final metrics = viewModel.parseMetrics(sug);
-    return Card(
+
+    return EarthCard(
+      padding: const EdgeInsets.all(12),
       margin: const EdgeInsets.only(bottom: 10),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
+      leftAccentColor: sug.status == 'applied' ? p.moss : p.terracotta,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  sug.title,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+              ),
+              Chip(label: Text(sug.status)),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(sug.description),
+          if (metrics.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: metrics.entries
+                  .map(
+                    (MapEntry<String, Object?> e) => Chip(
+                      label: Text('${e.key}: ${e.value}'),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ],
+          if (sug.status == 'proposed') ...<Widget>[
+            const SizedBox(height: 12),
             Row(
               children: <Widget>[
-                Expanded(
-                  child: Text(
-                    sug.title,
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
+                FilledButton(
+                  key: Key('apply_suggestion_${sug.id}'),
+                  onPressed: () {
+                    HapticFeedback.mediumImpact();
+                    viewModel.applySuggestion(sug);
+                  },
+                  child: const Text('Apply'),
                 ),
-                Chip(label: Text(sug.status)),
+                const SizedBox(width: 8),
+                TextButton(
+                  key: Key('dismiss_suggestion_${sug.id}'),
+                  onPressed: () {
+                    HapticFeedback.selectionClick();
+                    viewModel.dismissSuggestion(sug.id);
+                  },
+                  child: const Text('Dismiss'),
+                ),
               ],
             ),
-            const SizedBox(height: 6),
-            Text(sug.description),
-            if (metrics.isNotEmpty) ...<Widget>[
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: metrics.entries
-                    .map(
-                      (MapEntry<String, Object?> e) => Chip(
-                        label: Text('${e.key}: ${e.value}'),
-                      ),
-                    )
-                    .toList(),
-              ),
-            ],
-            if (sug.status == 'proposed') ...<Widget>[
-              const SizedBox(height: 10),
-              Row(
-                children: <Widget>[
-                  FilledButton(
-                    key: Key('apply_suggestion_${sug.id}'),
-                    onPressed: () => viewModel.applySuggestion(sug),
-                    child: const Text('Apply'),
-                  ),
-                  const SizedBox(width: 8),
-                  TextButton(
-                    key: Key('dismiss_suggestion_${sug.id}'),
-                    onPressed: () => viewModel.dismissSuggestion(sug.id),
-                    child: const Text('Dismiss'),
-                  ),
-                ],
-              ),
-            ],
           ],
-        ),
+        ],
       ),
     );
   }
