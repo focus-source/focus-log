@@ -52,20 +52,20 @@ export function ComparisonMatrix() {
     <section
       id="comparison"
       aria-labelledby="comparison-heading"
-      className="border-y border-[#E6E0D5] bg-[#F2EDE4]/70 py-16 sm:py-24"
+      className="border-y border-[var(--border-hairline)] bg-[var(--bg-sand)]/70 py-16 sm:py-24"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#244B41]">
+          <p className="text-xs font-semibold uppercase tracking-widest text-[var(--moss-container-ink)]">
             Why Focus Log Wins the Moment Focus Breaks
           </p>
           <h2
             id="comparison-heading"
-            className="font-display mt-3 text-3xl font-medium text-[#1C1917] sm:text-4xl"
+            className="font-display mt-3 text-3xl font-medium text-[var(--ink-primary)] sm:text-4xl"
           >
             Beyond simple app blockers and passive trackers.
           </h2>
-          <p className="mt-3 text-base text-[#57534E]">
+          <p className="mt-3 text-base text-[var(--ink-secondary)]">
             Tools like Opal lock apps; trackers like Rize log desktop windows afterward. Focus Log
             owns the critical 15 seconds when real life interrupts deep work.
           </p>
@@ -75,47 +75,47 @@ export function ComparisonMatrix() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[680px] border-collapse text-left text-sm">
               <thead>
-                <tr className="border-b border-[#E6E0D5] bg-[#FAF8F4]">
+                <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-paper)]">
                   <th
                     scope="col"
-                    className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-[#57534E]"
+                    className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-[var(--ink-secondary)]"
                   >
                     Capability
                   </th>
                   <th
                     scope="col"
-                    className="bg-[#E6F0EC]/70 px-6 py-4 text-xs font-bold uppercase tracking-wider text-[#244B41]"
+                    className="bg-[var(--moss-100)] px-6 py-4 text-xs font-bold uppercase tracking-wider text-[var(--moss-container-ink)]"
                   >
                     Focus Log
                   </th>
                   <th
                     scope="col"
-                    className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-[#57534E]"
+                    className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-[var(--ink-secondary)]"
                   >
                     App Blockers (e.g. Opal)
                   </th>
                   <th
                     scope="col"
-                    className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-[#57534E]"
+                    className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-[var(--ink-secondary)]"
                   >
                     Passive Trackers (e.g. Rize)
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E6E0D5]">
+              <tbody className="divide-y divide-[var(--border-hairline)]">
                 {COMPARISON_ROWS.map((row) => (
                   <tr
                     key={row.capability}
-                    className={row.highlight ? 'bg-white' : 'bg-[#FAF8F4]/40'}
+                    className={row.highlight ? 'bg-[var(--bg-surface)]' : 'bg-[var(--bg-paper)]/50'}
                   >
-                    <th scope="row" className="px-6 py-4 font-semibold text-[#1C1917]">
+                    <th scope="row" className="px-6 py-4 font-semibold text-[var(--ink-primary)]">
                       {row.capability}
                     </th>
-                    <td className="bg-[#E6F0EC]/40 px-6 py-4 font-semibold text-[#244B41]">
+                    <td className="bg-[var(--moss-100)]/45 px-6 py-4 font-semibold text-[var(--moss-container-ink)]">
                       {row.focusLog}
                     </td>
-                    <td className="px-6 py-4 text-[#57534E]">{row.appBlockers}</td>
-                    <td className="px-6 py-4 text-[#57534E]">{row.desktopTrackers}</td>
+                    <td className="px-6 py-4 text-[var(--ink-secondary)]">{row.appBlockers}</td>
+                    <td className="px-6 py-4 text-[var(--ink-secondary)]">{row.desktopTrackers}</td>
                   </tr>
                 ))}
               </tbody>

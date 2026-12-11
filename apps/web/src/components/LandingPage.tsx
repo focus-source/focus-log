@@ -33,7 +33,7 @@ export function AppRoot({ initialState }: AppRootProps) {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF8F4] text-[#1C1917]">
+    <div className="min-h-screen bg-[var(--bg-paper)] text-[var(--ink-primary)]">
       <Navbar waitlistEnabled={initialState.waitlistEnabled} />
 
       <main id="main-content">

@@ -58,18 +58,18 @@ export function WaitlistForm({
     return (
       <div data-testid={`waitlist-paused-${variant}`} className="paper-card rounded-2xl p-6">
         <div className="flex items-start gap-3">
-          <span className="mt-1 inline-flex h-2.5 w-2.5 shrink-0 rounded-full bg-[#C26D3A]" />
+          <span className="mt-1 inline-flex h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--terracotta-700)]" />
           <div>
-            <p className="text-sm font-semibold text-[#1C1917]">
+            <p className="text-sm font-semibold text-[var(--ink-primary)]">
               Early access waitlist is currently paused
             </p>
-            <p className="mt-1 text-sm text-[#57534E]">
+            <p className="mt-1 text-sm text-[var(--ink-secondary)]">
               Our current private beta cohort for iOS and Android is full. Explore how Focus Log
               protects deep work and check back soon for the next onboarding wave.
             </p>
             <a
               href="#how-it-works"
-              className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-[#244B41] underline decoration-[#244B41]/30 underline-offset-4 hover:decoration-[#244B41]"
+              className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--moss-container-ink)] underline decoration-[var(--border-strong)] underline-offset-4 hover:decoration-[var(--moss-700)]"
             >
               Explore the interactive workflow
               <span aria-hidden="true">-&gt;</span>
@@ -151,30 +151,32 @@ export function WaitlistForm({
         data-testid={`waitlist-confirmed-${variant}`}
         role="status"
         aria-live="polite"
-        className="paper-card min-w-0 overflow-hidden rounded-2xl border-[#244B41]/30 bg-[#F4F8F6] p-5 sm:p-6"
+        className="paper-card animate-fade-up min-w-0 overflow-hidden rounded-2xl border-[var(--moss-700)]/40 bg-[var(--moss-100)]/60 p-5 sm:p-6"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#244B41] px-3 py-1 text-xs font-semibold text-[#FAF8F4]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--moss-700)] px-3 py-1 text-xs font-semibold text-[var(--moss-ink)]">
             {submitState.alreadyJoined ? 'Already on list' : 'Spot reserved'}
           </span>
-          <span className="font-mono-num shrink-0 whitespace-nowrap rounded-lg border border-[#D6E2DC] bg-white px-2.5 py-1 text-xs font-semibold text-[#244B41]">
+          <span className="font-mono-num shrink-0 whitespace-nowrap rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--moss-container-ink)]">
             {submitState.referralCode}
           </span>
         </div>
 
-        <h3 className="font-display mt-3 text-xl font-medium leading-snug text-[#1C1917] sm:text-2xl">
+        <h3 className="font-display mt-3 text-xl font-medium leading-snug text-[var(--ink-primary)] sm:text-2xl">
           {submitState.alreadyJoined
             ? 'You are already reserved for early access.'
             : 'You are on the Focus Log waitlist.'}
         </h3>
-        <p className="mt-1 text-sm text-[#57534E]">
+        <p className="mt-1 text-sm text-[var(--ink-secondary)]">
           Platform preference:{' '}
-          <strong className="font-semibold uppercase text-[#1C1917]">{submitState.platform}</strong>
+          <strong className="font-semibold uppercase text-[var(--ink-primary)]">
+            {submitState.platform}
+          </strong>
           {submitState.waitlistPosition ? ` · Cohort member #${submitState.waitlistPosition}` : ''}
         </p>
 
-        <div className="mt-4 rounded-xl border border-[#D6E2DC] bg-white p-3.5">
-          <p className="text-xs font-medium uppercase tracking-wider text-[#57534E]">
+        <div className="mt-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5">
+          <p className="text-xs font-medium uppercase tracking-wider text-[var(--ink-secondary)]">
             Share with a teammate to unlock priority beta access
           </p>
           <div className="mt-2 flex flex-col gap-2 sm:flex-row">
@@ -185,7 +187,7 @@ export function WaitlistForm({
               readOnly
               aria-label="Your personal referral invite link"
               value={shareUrl}
-              className="font-mono-num min-w-0 flex-1 rounded-lg border border-[#E6E0D5] bg-[#FAF8F4] px-3 py-2 text-xs text-[#1C1917]"
+              className="font-mono-num min-w-0 flex-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-paper)] px-3 py-2 text-xs text-[var(--ink-primary)]"
             />
             <button
               type="button"
@@ -197,7 +199,7 @@ export function WaitlistForm({
                   setCopied(true);
                 }
               }}
-              className="shrink-0 rounded-lg bg-[#244B41] px-4 py-2 text-xs font-semibold text-[#FAF8F4] transition-colors hover:bg-[#1B3A32]"
+              className="btn-moss shrink-0 rounded-lg px-4 py-2 text-xs font-semibold"
             >
               {copied ? 'Copied!' : 'Copy Invite Link'}
             </button>
@@ -213,7 +215,7 @@ export function WaitlistForm({
                 setCopied(false);
                 setSubmitState({ status: 'idle' });
               }}
-              className="text-xs font-semibold text-[#244B41] underline decoration-[#244B41]/40 underline-offset-4 hover:decoration-[#244B41]"
+              className="text-xs font-semibold text-[var(--moss-container-ink)] underline underline-offset-4"
             >
               Use a different email
             </button>
@@ -268,14 +270,14 @@ export function WaitlistForm({
                   setSubmitState({ status: 'idle' });
                 }
               }}
-              className="w-full rounded-xl border border-[#D8D0C3] bg-[#FAF8F4] px-4 py-3 text-sm text-[#1C1917] placeholder:text-[#78716C] focus:border-[#244B41] focus:bg-white"
+              className="min-h-[46px] w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-paper)] px-4 py-3 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--moss-700)] focus:bg-[var(--bg-surface)]"
             />
           </div>
 
           <button
             type="submit"
             disabled={submitState.status === 'submitting'}
-            className="inline-flex shrink-0 items-center justify-center rounded-xl bg-[#244B41] px-6 py-3 text-sm font-semibold text-[#FAF8F4] shadow-sm transition-all hover:bg-[#1B3A32] disabled:cursor-not-allowed disabled:opacity-65"
+            className="btn-moss inline-flex min-h-[46px] shrink-0 items-center justify-center rounded-xl px-6 py-3 text-sm font-semibold shadow-sm disabled:cursor-not-allowed disabled:opacity-65"
           >
             {submitState.status === 'submitting' ? 'Reserving spot...' : 'Join Waitlist'}
           </button>
@@ -287,7 +289,7 @@ export function WaitlistForm({
             aria-label="Preferred mobile platform"
             className="flex flex-wrap items-center gap-1.5"
           >
-            <span className="mr-1 text-xs font-medium text-[#57534E]">Platform:</span>
+            <span className="mr-1 text-xs font-medium text-[var(--ink-secondary)]">Platform:</span>
             {PLATFORM_OPTIONS.map((option) => {
               const selected = platform === option.value;
               return (
@@ -297,10 +299,10 @@ export function WaitlistForm({
                   role="radio"
                   aria-checked={selected}
                   onClick={() => setPlatform(option.value)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`min-h-[34px] rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                     selected
-                      ? 'bg-[#1C1917] text-[#FAF8F4]'
-                      : 'border border-[#E6E0D5] bg-[#FAF8F4] text-[#57534E] hover:bg-[#F2EDE4]'
+                      ? 'bg-[var(--ink-primary)] text-[var(--bg-surface)]'
+                      : 'border border-[var(--border-hairline)] bg-[var(--bg-paper)] text-[var(--ink-secondary)] hover:bg-[var(--bg-sand)]'
                   }`}
                 >
                   {option.label}
@@ -321,18 +323,18 @@ export function WaitlistForm({
               placeholder="Role (optional)"
               value={role}
               onChange={(e) => setRole(e.target.value)}
-              className="w-full rounded-lg border border-[#E6E0D5] bg-[#FAF8F4] px-3 py-1.5 text-xs text-[#1C1917] placeholder:text-[#78716C] focus:border-[#244B41] focus:bg-white"
+              className="min-h-[34px] w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-paper)] px-3 py-1.5 text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--moss-700)] focus:bg-[var(--bg-surface)]"
             />
           </div>
         </div>
 
         {hasError && (
-          <p id={errorId} role="alert" className="text-xs font-medium text-[#A25529]">
+          <p id={errorId} role="alert" className="text-xs font-semibold text-[var(--rust-700)]">
             {submitState.message}
           </p>
         )}
 
-        <p className="text-xs text-[#78716C]">
+        <p className="text-xs text-[var(--ink-muted)]">
           No spam. Private beta invites roll out weekly for iOS &amp; Android.
           {initialCount > 0 ? ` ${initialCount}+ builders already queued.` : ''}
         </p>

@@ -10,10 +10,12 @@ class FocusLogApp extends StatefulWidget {
     super.key,
     this.dependencies,
     this.skipOnboarding,
+    this.themeController,
   });
 
   final AppDependencies? dependencies;
   final bool? skipOnboarding;
+  final FocusLogThemeController? themeController;
 
   @override
   State<FocusLogApp> createState() => _FocusLogAppState();
@@ -22,6 +24,8 @@ class FocusLogApp extends StatefulWidget {
 class _FocusLogAppState extends State<FocusLogApp> {
   late final AppDependencies _deps;
   late final bool _ownsDependencies;
+  late final FocusLogThemeController _themeController;
+  late final bool _ownsThemeController;
   bool? _onboardingDone;
 
   @override
@@ -29,6 +33,8 @@ class _FocusLogAppState extends State<FocusLogApp> {
     super.initState();
     _ownsDependencies = widget.dependencies == null;
     _deps = widget.dependencies ?? AppDependencies.production();
+    _ownsThemeController = widget.themeController == null;
+    _themeController = widget.themeController ?? FocusLogThemeController();
     _deps.syncLifecycleCoordinator.attach();
     if (widget.skipOnboarding != null) {
       _onboardingDone = widget.skipOnboarding;
@@ -57,35 +63,45 @@ class _FocusLogAppState extends State<FocusLogApp> {
     if (_ownsDependencies) {
       _deps.dispose();
     }
+    if (_ownsThemeController) {
+      _themeController.dispose();
+    }
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Focus Log',
-      theme: FocusLogTheme.light(),
-      darkTheme: FocusLogTheme.dark(),
-      home: switch (_onboardingDone) {
-        null => const Scaffold(
-          body: Center(child: CircularProgressIndicator()),
-        ),
-        false => OnboardingFlowScreen(
-          dependencies: _deps,
-          onCompleted: () {
-            setState(() {
-              _onboardingDone = true;
-            });
+    return ListenableBuilder(
+      listenable: _themeController,
+      builder: (BuildContext context, _) {
+        return MaterialApp(
+          title: 'Focus Log',
+          theme: FocusLogTheme.light(),
+          darkTheme: FocusLogTheme.dark(),
+          themeMode: _themeController.mode,
+          home: switch (_onboardingDone) {
+            null => const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            ),
+            false => OnboardingFlowScreen(
+              dependencies: _deps,
+              onCompleted: () {
+                setState(() {
+                  _onboardingDone = true;
+                });
+              },
+            ),
+            true => HomeShell(
+              dependencies: _deps,
+              themeController: _themeController,
+              onAccountDeleted: () {
+                setState(() {
+                  _onboardingDone = false;
+                });
+              },
+            ),
           },
-        ),
-        true => HomeShell(
-          dependencies: _deps,
-          onAccountDeleted: () {
-            setState(() {
-              _onboardingDone = false;
-            });
-          },
-        ),
+        );
       },
     );
   }

@@ -37,6 +37,10 @@ describe('Phase 6 End-to-End API QA Scenarios (QA-12–QA-17 & Health)', () => {
     const userId = 'usr_qa_e2e';
     const token = await seedQaUser(userId);
 
+    const dayStr = new Date().toISOString().slice(0, 10);
+    const schedStartsAt = `${dayStr}T14:00:00.000Z`;
+    const schedEndsAt = `${dayStr}T15:30:00.000Z`;
+
     // QA-15: Create standalone scheduled interval rule without an active focus window
     const createSchedRes = await app.request(
       'https://example.com/v1/block-rules',
@@ -48,8 +52,8 @@ describe('Phase 6 End-to-End API QA Scenarios (QA-12–QA-17 & Health)', () => {
           platform: 'all',
           platform_app_tokens: ['com.instagram.android', 'com.zhiliaoapp.musically'],
           mode: 'scheduled_interval',
-          starts_at: '2026-12-04T14:00:00.000Z',
-          ends_at: '2026-12-04T15:30:00.000Z',
+          starts_at: schedStartsAt,
+          ends_at: schedEndsAt,
           keep_active_on_break: false,
         }),
       },
@@ -58,7 +62,6 @@ describe('Phase 6 End-to-End API QA Scenarios (QA-12–QA-17 & Health)', () => {
     expect(createSchedRes.status).toBe(201);
     const schedRule = (await createSchedRes.json()) as { id: string };
 
-    const dayStr = new Date().toISOString().slice(0, 10);
     const t0 = `${dayStr}T08:00:00.000Z`;
     const t1 = `${dayStr}T08:06:00.000Z`;
     const ruleUpdatedAt = new Date(Date.now() + 60_000).toISOString();
@@ -77,8 +80,8 @@ describe('Phase 6 End-to-End API QA Scenarios (QA-12–QA-17 & Health)', () => {
               platform: 'all',
               platform_app_tokens: ['com.instagram.android', 'com.zhiliaoapp.musically'],
               mode: 'scheduled_interval',
-              starts_at: '2026-12-04T14:00:00.000Z',
-              ends_at: '2026-12-04T15:30:00.000Z',
+              starts_at: schedStartsAt,
+              ends_at: schedEndsAt,
               keep_active_on_break: false,
               shield_attempts_count: 4,
               active: true,

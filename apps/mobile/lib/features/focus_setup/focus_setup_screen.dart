@@ -1,5 +1,8 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:focus_log/app/theme.dart';
+import 'package:focus_log/core/ui/earth_components.dart';
 import 'package:focus_log/data/db/app_database.dart';
 import 'package:focus_log/features/focus_setup/focus_setup_view_model.dart';
 
@@ -58,191 +61,281 @@ class _FocusSetupScreenState extends State<FocusSetupScreen> {
   @override
   Widget build(BuildContext context) {
     final vm = widget.viewModel;
+    final p = FocusLogPalette.of(context);
+
     return ListenableBuilder(
       listenable: vm,
       builder: (BuildContext context, _) {
         return ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
           children: <Widget>[
-            Text(
-              'Today: ${_formatTodayDuration(vm.todayFocusedMinutes)} focused · ${vm.openLoopsCount} open loops',
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 12),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    TextField(
-                      key: const Key('task_input_field'),
-                      controller: _taskController,
-                      onChanged: vm.setTaskInput,
-                      minLines: 2,
-                      maxLines: 3,
-                      decoration: const InputDecoration(
-                        labelText: 'What are you focusing on?',
-                        hintText: 'Write Q1 product spec & review open PRs',
-                        border: OutlineInputBorder(),
+            // Editorial daily rhythm summary pill
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: p.recessed,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: p.borderHairline),
+              ),
+              child: Row(
+                children: <Widget>[
+                  Icon(Icons.wb_twilight_outlined, size: 17, color: p.moss),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Today: ${_formatTodayDuration(vm.todayFocusedMinutes)} focused · ${vm.openLoopsCount} open loops',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: p.inkPrimary,
+                        fontFeatures: FocusLogTheme.tabularFigures,
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: <Widget>[
-                        const Text('Energy:'),
-                        for (final (String slug, String label) in const [
-                          ('low', 'Low'),
-                          ('medium', 'Medium'),
-                          ('high', 'High'),
-                        ])
-                          ChoiceChip(
-                            label: Text(label),
-                            selected: vm.energyLevel == slug,
-                            onSelected: (_) => vm.setEnergyLevel(slug),
-                          ),
-                        const SizedBox(width: 8),
-                        FilledButton.tonal(
-                          key: const Key('propose_plan_btn'),
-                          onPressed: vm.isProposing ? null : vm.proposePlan,
-                          child: vm.isProposing
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Text('Propose Plan'),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+
+            // Task composer card
+            EarthCard(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  TextField(
+                    key: const Key('task_input_field'),
+                    controller: _taskController,
+                    onChanged: vm.setTaskInput,
+                    minLines: 2,
+                    maxLines: 3,
+                    decoration: const InputDecoration(
+                      labelText: 'What are you focusing on?',
+                      hintText: 'Write Q1 product spec & review open PRs',
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: <Widget>[
+                      Text(
+                        'Energy:',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: p.inkSecondary,
                         ),
-                      ],
+                      ),
+                      for (final (String slug, String label) in const [
+                        ('low', 'Low'),
+                        ('medium', 'Medium'),
+                        ('high', 'High'),
+                      ])
+                        ChoiceChip(
+                          label: Text(label),
+                          selected: vm.energyLevel == slug,
+                          onSelected: (_) {
+                            HapticFeedback.selectionClick();
+                            vm.setEnergyLevel(slug);
+                          },
+                        ),
+                      const SizedBox(width: 4),
+                      FilledButton.tonal(
+                        key: const Key('propose_plan_btn'),
+                        onPressed: vm.isProposing ? null : vm.proposePlan,
+                        child: vm.isProposing
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Text('Propose Plan'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+
+            if (vm.conflictWarning != null) ...<Widget>[
+              const SizedBox(height: 12),
+              EarthCard(
+                key: const Key('calendar_conflict_banner'),
+                backgroundColor: p.terracottaContainer,
+                borderColor: p.terracotta.withValues(alpha: 0.35),
+                leftAccentColor: p.terracotta,
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  children: <Widget>[
+                    Icon(
+                      Icons.event_busy_outlined,
+                      color: p.terracottaOnContainer,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        vm.conflictWarning!,
+                        style: TextStyle(
+                          color: p.terracottaOnContainer,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
                     ),
                   ],
                 ),
               ),
-            ),
-            if (vm.conflictWarning != null) ...<Widget>[
-              const SizedBox(height: 12),
-              Card(
-                key: const Key('calendar_conflict_banner'),
-                color: Theme.of(context).colorScheme.tertiaryContainer,
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Row(
+            ],
+
+            const SizedBox(height: 10),
+
+            // AI Suggested Plan card
+            EarthCard(
+              padding: const EdgeInsets.all(14),
+              leftAccentColor: p.moss,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  EarthSectionLabel(
+                    'AI Suggested Plan (tap any pill to adjust)',
+                    color: p.mossOnContainer,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Objective: ${vm.sessionObjective}',
+                    key: const Key('suggested_objective_text'),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontSize: 16,
+                      height: 1.3,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    vm.rationale,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
                     children: <Widget>[
-                      const Icon(Icons.event_busy_outlined),
-                      const SizedBox(width: 10),
-                      Expanded(child: Text(vm.conflictWarning!)),
+                      for (final (String slug, String label) in const [
+                        ('deep_creative', 'Deep / Creative'),
+                        ('analytical', 'Analytical'),
+                        ('routine_admin', 'Routine / Admin'),
+                      ])
+                        ChoiceChip(
+                          label: Text(label),
+                          selected: vm.cognitiveLoad == slug,
+                          onSelected: (_) {
+                            HapticFeedback.selectionClick();
+                            vm.setCognitiveLoad(slug);
+                          },
+                        ),
                     ],
                   ),
-                ),
-              ),
-            ],
-            const SizedBox(height: 12),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      'AI Suggested Plan (tap any pill to adjust)',
-                      style: Theme.of(context).textTheme.titleSmall,
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Objective: ${vm.sessionObjective}',
-                      key: const Key('suggested_objective_text'),
-                      style: Theme.of(context).textTheme.bodyLarge,
+                    decoration: BoxDecoration(
+                      color: p.recessed,
+                      borderRadius: BorderRadius.circular(14),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      vm.rationale,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: <Widget>[
-                        for (final (String slug, String label) in const [
-                          ('deep_creative', 'Deep / Creative'),
-                          ('analytical', 'Analytical'),
-                          ('routine_admin', 'Routine / Admin'),
-                        ])
-                          ChoiceChip(
-                            label: Text(label),
-                            selected: vm.cognitiveLoad == slug,
-                            onSelected: (_) => vm.setCognitiveLoad(slug),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
+                    child: Row(
                       children: <Widget>[
                         Expanded(
                           child: Text(
                             'Split: ${vm.focusSec ~/ 60}m Focus · ${vm.breakSec ~/ 60}m Break',
                             key: const Key('focus_split_label'),
+                            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                              fontFeatures: FocusLogTheme.tabularFigures,
+                            ),
                           ),
                         ),
                         OutlinedButton(
                           key: const Key('focus_minus_5m'),
-                          onPressed: () => vm.adjustFocusMinutes(-5),
+                          onPressed: () {
+                            HapticFeedback.selectionClick();
+                            vm.adjustFocusMinutes(-5);
+                          },
                           child: const Text('-5m'),
                         ),
                         const SizedBox(width: 8),
                         OutlinedButton(
                           key: const Key('focus_plus_5m'),
-                          onPressed: () => vm.adjustFocusMinutes(5),
+                          onPressed: () {
+                            HapticFeedback.selectionClick();
+                            vm.adjustFocusMinutes(5);
+                          },
                           child: const Text('+5m'),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: <Widget>[
-                        FilterChip(
-                          label: Text(
-                            vm.blocklistEnabled
-                                ? 'Blocklist: On'
-                                : 'Blocklist: Off',
-                          ),
-                          selected: vm.blocklistEnabled,
-                          onSelected: vm.toggleBlocklistEnabled,
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: <Widget>[
+                      FilterChip(
+                        avatar: Icon(
+                          vm.blocklistEnabled
+                              ? Icons.shield
+                              : Icons.shield_outlined,
+                          size: 16,
                         ),
-                        FilterChip(
-                          label: Text(
-                            vm.keepBlocklistOnBreak
-                                ? 'Break: Keep Blocked'
-                                : 'Break: Lift',
-                          ),
-                          selected: vm.keepBlocklistOnBreak,
-                          onSelected: vm.toggleKeepBlocklistOnBreak,
+                        label: Text(
+                          vm.blocklistEnabled
+                              ? 'Blocklist: On'
+                              : 'Blocklist: Off',
                         ),
-                      ],
-                    ),
-                  ],
-                ),
+                        selected: vm.blocklistEnabled,
+                        onSelected: (bool v) {
+                          HapticFeedback.selectionClick();
+                          vm.toggleBlocklistEnabled(v);
+                        },
+                      ),
+                      FilterChip(
+                        label: Text(
+                          vm.keepBlocklistOnBreak
+                              ? 'Break: Keep Blocked'
+                              : 'Break: Lift',
+                        ),
+                        selected: vm.keepBlocklistOnBreak,
+                        onSelected: (bool v) {
+                          HapticFeedback.selectionClick();
+                          vm.toggleKeepBlocklistOnBreak(v);
+                        },
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 16),
-            FilledButton(
+            const SizedBox(height: 18),
+
+            // Primary Deep Forest Moss CTA
+            FilledButton.icon(
               key: const Key('start_focus_window_btn'),
               onPressed: () async {
+                HapticFeedback.mediumImpact();
                 final window = await vm.startWindow();
                 await widget.onStartWindow(window, vm.keepBlocklistOnBreak);
               },
-              child: const Text('Start Focus Window'),
+              icon: const Icon(Icons.play_arrow_rounded),
+              label: const Text('Start Focus Window'),
             ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
               key: const Key('block_social_90m_btn'),
-              onPressed: vm.blockSocial90m,
+              onPressed: () {
+                HapticFeedback.selectionClick();
+                vm.blockSocial90m();
+              },
               icon: const Icon(Icons.shield_outlined),
               label: const Text('Block Social for 90m'),
             ),
